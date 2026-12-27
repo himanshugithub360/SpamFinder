@@ -34,6 +34,8 @@ save entry urgent
 """.split())
 
 _ZERO_WIDTH_RE = re.compile("[\u200b\u200c\u200d\u200e\u200f\u2060\u2061\u2062\u2063\ufeff\u00ad\u034f]")
+# Only a trick inside a word ("cl|ick"). Newsletters pad their preview text with the same characters between spaces.
+_ZERO_WIDTH_IN_WORD_RE = re.compile("[A-Za-z\u0370-\u04ff]" + _ZERO_WIDTH_RE.pattern + "+[A-Za-z\u0370-\u04ff]")
 
 # Letters from other scripts that look like Latin ones.
 _HOMOGLYPHS = str.maketrans({
@@ -97,7 +99,8 @@ def normalize_text(text: str) -> Normalized:
 
     # 1. Invisible characters.
     if _ZERO_WIDTH_RE.search(text):
-        result.note("hidden_characters")
+        if _ZERO_WIDTH_IN_WORD_RE.search(text):
+            result.note("hidden_characters")
         text = _ZERO_WIDTH_RE.sub("", text)
 
     # 2. Fancy Unicode letters (math bold, full-width, circled, …).

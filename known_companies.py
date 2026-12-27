@@ -19,6 +19,10 @@ KNOWN_COMPANIES: dict[str, tuple[str, ...]] = {
     "Grammarly": ("grammarly.com",), "Bitwarden": ("bitwarden.com",), "LastPass": ("lastpass.com",),
     "ElevenLabs": ("elevenlabs.io",), "Duolingo": ("duolingo.com",), "Coursera": ("coursera.org",),
     "Udemy": ("udemy.com", "udemymail.com"),
+    # job sites (see JOB_BOARDS)
+    "Naukri": ("naukri.com", "ambitionbox.com"), "foundit": ("foundit.in",), "Indeed": ("indeed.com",),
+    "Glassdoor": ("glassdoor.com", "glassdoor.co.in"), "Internshala": ("internshala.com",),
+    "Wellfound": ("wellfound.com", "angel.co"),
     # games and video
     "PlayStation": ("playstation.com", "sony.com"), "Nintendo": ("nintendo.com",), "Epic Games": ("epicgames.com",),
     "EA": ("ea.com",), "Riot Games": ("riotgames.com",), "Disney+": ("disneyplus.com",),
@@ -40,6 +44,9 @@ KNOWN_COMPANIES: dict[str, tuple[str, ...]] = {
     "Santander": ("santander.co.uk", "santander.com"), "Walmart": ("walmart.com",), "Target": ("target.com",),
     "IKEA": ("ikea.com",), "Uber": ("uber.com",), "Expedia": ("expedia.com",),
 }
+
+# Their job alerts are genuine, but employers and members write part of the text.
+JOB_BOARDS = {"linkedin", "Naukri", "foundit", "Indeed", "Glassdoor", "Internshala", "Wellfound"}
 
 
 def known_company(host: str) -> str | None:

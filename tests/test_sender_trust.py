@@ -3,9 +3,12 @@
 import pytest
 
 from advert_samples import ADVERTS, SCAMS, as_email
+from job_alert_samples import linkedin, naukri, wellfound
 
 from analyzer import Analyzer
+from scam_signals import find_urls
 from spam_utils import SpamDetector
+from text_normalize import normalize_text
 
 GOOGLE = '"Google Play" <googleplay-noreply@google.com>'
 SUBS = "https://play.google.com/store/account/subscriptions"
@@ -22,6 +25,7 @@ def check():
                 f"issue. Update your payment method.</p><a href=\"{link}\">Update payment method</a><p>{extra}</p>"
                 '<a href="https://support.google.com/googleplay">Help Center</a>')
         return analyzer.analyze(mail, threshold)
+    run.analyzer = analyzer
     return run
 
 
@@ -327,3 +331,45 @@ def test_headline_and_advice_never_contradict(flights):
     from scam_signals import build_advice
     advice = build_advice("danger", {"id": "marketing"}, [])
     assert "rather than a scam" not in advice["summary"] and advice["report"]
+
+
+JOB_ALERTS = {
+    "linkedin job alert": linkedin(), "naukri": naukri(), "wellfound": wellfound(),
+    "linkedin recommendations": linkedin("LinkedIn <jobs-noreply@linkedin.com>"),
+    "linkedin network": linkedin("LinkedIn <messages-noreply@linkedin.com>"),
+}
+
+
+@pytest.mark.parametrize("name", JOB_ALERTS)
+def test_job_alerts_are_safe(check, name):
+    r = check.analyzer.analyze(JOB_ALERTS[name])
+    assert r["level"] == "safe" and r.get("official_notice"), (r["level"], r["risk_score"], r["advice"])
+    assert not [s for s in r["signals"] if s["weight"] > 0]
+    assert "tech" not in [lk["domain"].lower().rsplit(".", 1)[-1] for lk in r["links"]]
+
+
+FAKE_ALERTS = {
+    "lookalike sender": linkedin("LinkedIn Job Alerts <jobalerts-noreply@linkedin-jobs.top>"),
+    "gmail sender": linkedin("LinkedIn Job Alerts <linkedin.jobalerts@gmail.com>"),
+    "link elsewhere": linkedin(link="https://cigna-careers.example/apply"),
+    "whatsapp contact": linkedin(extra="Earn ₹5,000 daily from home. Message HR on WhatsApp 98123 45670"),
+    "joining fee": naukri(extra="Pay a refundable registration fee of ₹999 to confirm your seat.<br>"),
+    "private message": linkedin("Ravi via LinkedIn <messaging-digest-noreply@linkedin.com>"),
+}
+
+
+@pytest.mark.parametrize("name", FAKE_ALERTS)
+def test_fake_job_alerts_get_no_trust(check, name):
+    r = check.analyzer.analyze(FAKE_ALERTS[name])
+    assert "official_notice" not in r and r["level"] != "safe", (r["level"], r["risk_score"])
+
+
+def test_degrees_are_not_links_but_websites_are():
+    assert find_urls("M.Tech @ NIT, B.Com, ASP.NET and Sr.Dev") == []
+    assert find_urls("see evil.tech or m.tech/login") == ["evil.tech", "m.tech/login"]
+
+
+def test_padding_is_no_trick_but_split_words_are():
+    assert normalize_text("Hi \u034f \u00ad \u200c 1\u200c000 West").tricks == []
+    assert normalize_text("Hindi क्\u200dष").tricks == []
+    assert normalize_text("cl\u200bick here").tricks == ["hidden_characters"]

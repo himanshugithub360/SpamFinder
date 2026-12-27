@@ -203,11 +203,15 @@ def defang(url: str) -> str:
     return re.sub(r"(?i)^http", "hxxp", url).replace(".", "[.]")
 
 
+# "M.Tech", "B.Com", "ASP.NET" and "Sr.Dev" are degrees, software and job titles, not websites.
+_NOT_A_SITE = re.compile(r"[MB]\.(?:Tech|TECH|tech|Com|COM)|(?:ASP|Asp|ADO|VB|ML)\.(?:NET|Net)|(?:Sr|Jr)\.[A-Z][a-z]+")
+
+
 def find_urls(text: str) -> list[str]:
     seen, out = set(), []
     for m in URL_FIND_RE.finditer(text or ""):
         url = m.group(0).rstrip(".,;:!?)]}'\"")
-        if EMAIL_RE.fullmatch(url) or len(url) < 4:
+        if EMAIL_RE.fullmatch(url) or len(url) < 4 or _NOT_A_SITE.fullmatch(url):
             continue
         key = url.lower()
         if key not in seen:

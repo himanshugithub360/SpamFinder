@@ -11,7 +11,7 @@ import re
 from urllib.parse import parse_qs, unquote, unquote_plus
 
 from email_tools import ParsedEmail
-from known_companies import known_company
+from known_companies import JOB_BOARDS, known_company
 from scam_signals import BRANDS, FREE_MAIL, LinkReport, Signal, brand_label, find_urls, is_official
 from text_normalize import split_url
 
@@ -23,6 +23,16 @@ _STRANGER_SENDERS = re.compile(
     r"|marketplace|invites?|shares?|sharing)([.@+_-]|$)")
 # Known companies whose emails can carry a member's text and links: their adverts are recognised, but never "safe".
 _MEMBERS_WRITE = {"Udemy"}
+# LinkedIn's automatic emails (job alerts, suggestions, security). Private messages come from other addresses.
+_LINKEDIN_AUTOMATIC = re.compile(
+    r"(?i)^(jobalerts-noreply|jobs-noreply|jobs-listings|messages-noreply|updates-noreply|notifications-noreply"
+    r"|invitations|security-noreply)@linkedin\.com$")
+# A fake job inside a genuine alert still has to lead the reader away from the site, or ask for money.
+_LEADS_AWAY = re.compile(
+    r"(?i)\b(whats ?app|telegram|t\.me|wa\.me|gpay|phonepe|paytm|upi)\b"
+    r"|\b(registration|joining|security|training|processing|application) (fees?|deposits?|charges?)\b")
+_EMAIL = re.compile(r"(?i)[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
+_ALERT_WORDS = re.compile(r"(?i)\b((apply|register|explore|join) now|unsubscribe|(recommended|picked|just) for you|newsletter)\b")
 # Pages on official domains that anyone can make, or that forward to any address.
 _OPEN_HOSTS = {"docs.google.com", "drive.google.com", "sites.google.com", "forms.google.com", "script.google.com",
                "groups.google.com", "calendar.google.com", "photos.google.com", "translate.google.com",
@@ -153,7 +163,9 @@ def company_promotion(mail: ParsedEmail | None, text: str, links: list[LinkRepor
         return None
     if any(s.weight > 0 and s.id not in _SALES_PRESSURE for s in signals):
         return None
-    if _PERSONAL.search(text) or _asks_to_call(text) or _promo_words(text) < 2:
+    # "Apply now" and "recommended for you" are normal in a job alert, so they don't make it an advert.
+    if _PERSONAL.search(text) or _asks_to_call(text) \
+            or _promo_words(_ALERT_WORDS.sub(" ", text) if brand in JOB_BOARDS else text) < (1 if brand in JOB_BOARDS else 2):
         return None
     links = [lk for lk in links if not _sentence_break(lk)]
     if not links or len(find_urls(text)) >= 25:
@@ -202,7 +214,9 @@ def official_notice(mail: ParsedEmail | None, text: str, links: list[LinkReport]
     brand = _company(domain)
     if brand == "GitHub" and mail.from_address != "noreply@github.com":  # the others carry people's comments
         return None, None
-    if brand is None or any(is_official(domain, b) for b in _CARRIES_STRANGERS_TEXT - {"gmail", "outlook"}):
+    automatic = bool(_LINKEDIN_AUTOMATIC.match(mail.from_address))
+    if brand is None or not automatic \
+            and any(is_official(domain, b) for b in _CARRIES_STRANGERS_TEXT - {"gmail", "outlook"}):
         return None, None
     if brand in _MEMBERS_WRITE:
         return None, None
@@ -217,6 +231,9 @@ def official_notice(mail: ParsedEmail | None, text: str, links: list[LinkReport]
         return blocked("the email has or mentions an attachment")
     if _asks_to_call(text):
         return blocked("it asks you to call a phone number")
+    if brand in JOB_BOARDS and (_LEADS_AWAY.search(text) or any(not _belongs(d.lower(), brand)
+                                                                for d in _EMAIL.findall(text))):
+        return blocked("the text asks for a fee or gives contact details outside the site, as fake jobs do")
     shown: dict[str, str] = {}
     for href, label in mail.html_links:  # the same address used twice: keep any real text
         shown[(href or "").lower()] = (shown.get((href or "").lower(), "") + " " + (label or "")).strip()
