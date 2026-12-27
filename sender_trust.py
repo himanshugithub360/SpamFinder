@@ -53,12 +53,17 @@ _FORWARDERS = re.compile(r"(?i)^/(url|amp|imgres|aclk|redirect|gp/redirect\.html
 WORDING_ONLY = {"urgency", "threat", "account_verify", "payment", "generic_greeting", "shouting", "brand_pressure"}
 _CALL = re.compile(r"(?i)\b(call|dial|ring|helpline|toll[- ]?free|whats ?app|telegram)\b|कॉल|फोन कर")
 _PHONE = re.compile(r"(?<![\w.])\+?\(?\d(?:[\s().-]{0,2}\d){8,13}(?!\w)")
-_NEVER = re.compile(r"(?i)\b(never|not|won'?t|don'?t|n't|n’t)\b[^.\n]{0,25}$")
+_NEVER = re.compile(r"(?i)\b(never|not|won'?t|don'?t|n't|n’t)\b[^.,;:!?\n]{0,25}$")
 _IMAGES = {"png", "jpg", "jpeg", "gif", "webp"}  # logos; images in the text aren't readable either way
 _FILE = re.compile(r"(?i)\b(attached|attachment|enclosed)\b")
 
-# A company's own link trackers. They hide the destination, so they never make an email "safe", only "not a scam".
+# A company's own link trackers: only Google can make c.gle links. They hide the destination, and one copied from a
+# genuine "shared with you" email could open a stranger's document, so an email about shared files gets no trust.
 _TRACKERS = {"google": {"c.gle"}}
+_SHARED_FILE = re.compile(
+    r"(?i)\bshared\b[^.\n]{0,40}\b(with you|files?|documents?|folders?|spreadsheets?|forms?)\b"
+    r"|\b(open|view|review|sign|see|download|fill (in|out)) (the |this |your |a )?(shared |secure )?"
+    r"(files?|documents?|docs?|folders?|spreadsheets?|forms?|pdf)\b|\bgoogle (docs?|drive|forms?|sheets?|sites?)\b")
 # Advertising: at least two different kinds of these phrases...
 _PROMO = [re.compile(p, re.I) for p in (
     r"\b(best|lowest|great|low|special) (prices?|fares?|deals?|rates?)\b", r"\b\d+ ?% (off|discount|cashback)",
@@ -83,6 +88,12 @@ _RISKY_GOODS = re.compile(
     r"|visas?(?! (card|credit|debit))|immigration|passport|ielts|parcel|customs|inheritance|cure)\b")
 _SALES_PRESSURE = {"urgency", "generic_greeting", "shouting", "brand_pressure"}
 
+# A sign-in or security request must show where its link goes; Google's own alerts link to accounts.google.com.
+_ACCOUNT_ACTION = re.compile(
+    r"(?i)\b(sign|log)[- ]?in (to|now|and|here|again)\b|\b(verify|confirm|secure|recover|unlock|restore) (your |the |this )?"
+    r"(google )?(account|identity|password)\b|\bsecurity alert\b|\bnew (trusted )?(device|sign-?in|log-?in)\b"
+    r"|\b(reset|change) your password\b")
+
 
 def _promo_words(text: str) -> int:
     return sum(bool(p.search(text)) for p in _PROMO)
@@ -105,7 +116,8 @@ def _footer_icon(link: LinkReport, shown: dict[str, str]) -> bool:
 
 def _gmail_map(link: LinkReport, text: str) -> bool:
     """Gmail turns a street address, such as the one in a footer, into a Google Maps search for that same address."""
-    parts = split_url(link.url)
+    # In "Panjang Road, #03" the # may arrive unescaped and would hide the rest of the link.
+    parts = split_url(re.sub(r"#(?=[^/#?&=]*\?entry=gmail&source=g$)", "%23", link.url))
     if link.level != "safe" or parts.scheme.lower() != "https" or parts.netloc.lower() != "www.google.com" \
             or not parts.path.startswith("/maps/search/"):
         return False
@@ -143,6 +155,11 @@ def _own_page(link: LinkReport, brand: str) -> bool:
     return True
 
 
+def _tracker(link: LinkReport, brand: str) -> bool:
+    parts = split_url(link.url)
+    return link.level == "safe" and parts.scheme.lower() == "https" and parts.netloc.lower() in _TRACKERS.get(brand, ())
+
+
 def plain_advert(mail: ParsedEmail | None, text: str, signals: list[Signal]) -> bool:
     """An advert by email from a sender we don't know, with no warning signs: spam, but nothing points to a scam."""
     return bool(mail and mail.from_domain and mail.from_domain not in FREE_MAIL and not mail.attachments
@@ -172,12 +189,7 @@ def company_promotion(mail: ParsedEmail | None, text: str, links: list[LinkRepor
         return None
     shown = {(href or "").lower(): (label or "") for href, label in mail.html_links}
 
-    def tracker(lk: LinkReport) -> bool:
-        parts = split_url(lk.url)
-        return lk.level == "safe" and parts.scheme.lower() == "https" \
-            and parts.netloc.lower() in _TRACKERS.get(brand, ())
-
-    company = [_own_page(lk, brand) or tracker(lk) for lk in links]
+    company = [_own_page(lk, brand) or _tracker(lk, brand) for lk in links]
     if not any(company) or not all(ok or _footer_icon(lk, shown) or _gmail_map(lk, text)
                                    for ok, lk in zip(company, links)):
         return None
@@ -243,7 +255,12 @@ def official_notice(mail: ParsedEmail | None, text: str, links: list[LinkReport]
     for href, label in mail.html_links:  # the same address used twice: keep any real text
         shown[(href or "").lower()] = (shown.get((href or "").lower(), "") + " " + (label or "")).strip()
     links = [lk for lk in links if not _sentence_break(lk)]
-    own = [_own_page(lk, brand) for lk in links]
+    tracked = [_tracker(lk, brand) for lk in links]
+    if any(tracked) and _SHARED_FILE.search(text):
+        return blocked("it points to a shared file, which could be anyone's")
+    if any(tracked) and _ACCOUNT_ACTION.search(text):
+        return blocked("it asks you to sign in or secure your account through a link that hides where it goes")
+    own = [_own_page(lk, brand) or via for lk, via in zip(links, tracked)]
     if not any(own):
         return blocked("no link goes to its own website")
     for lk, is_own in zip(links, own):

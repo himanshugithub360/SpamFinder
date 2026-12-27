@@ -222,6 +222,58 @@ FLIGHTS = ("<p>Hello,</p><p>We've found the best prices available for one way tr
            "<p>From ₹6,779</p>")
 
 
+# Copies of three kinds of genuine Google Play notice whose links all go through c.gle.
+_FOOT = (f'<p>See your Google Play <a href="{CGLE}2">Order History</a>. View the Google Play <a href="{CGLE}3">Refund '
+         f'Policy</a> and the <a href="{CGLE}4">Terms of Service</a>.</p><p>Please do not reply to this message.</p>'
+         '<p>Google Asia Pacific Pte. Limited, <a href="https://www.google.com/maps/search/70+Pasir+Panjang+Road,+%HASH%03'
+         '?entry=gmail&amp;source=g">70 Pasir Panjang Road, #03</a>-71, Mapletree Business City, Singapore 117371</p>')
+PLAY = {
+    "cancelled": ("Your WPS Office-PDF,Word,Sheet,PPT subscription has been cancelled",
+                  f'<a href="{CGLE}1"></a><p>Your WPS Office-PDF,Word,Sheet,PPT subscription from WPS SOFTWARE PTE. LTD. on '
+                  "Google Play has been cancelled.</p><p>Order number: GPA.1234-5678-9012-34567<br>Order date: 24 Oct 2026 "
+                  "7:41:44 PM IST</p>"),
+    "declined": ("Final reminder: WPS Office-PDF, Word, Sheet subscription suspended due to payment issue",
+                 "<p>Your WPS Office-PDF, Word, Sheet subscription needs attention</p><p>Hello Asha,<br>Your payment from UPI: "
+                 "PhonePe was declined.</p><p>To keep your Yearly Plan subscription active, update your payment method or use a "
+                 f'different one.</p><a href="{CGLE}5">Cancel subscription</a> <a href="{CGLE}6">Update payment</a>'
+                 "<p>SUMMARY<br>Amount Due ₹2,950.00</p>"),
+    "settings": ("Upcoming changes to Google Play purchase verification",
+                 "<p>Biometrics (face or fingerprint) will become the default purchase verification method on Play instead of "
+                 "Google Account password.</p><p>You can change your purchase verification method anytime in Settings in Google "
+                 f'Play. <a href="{CGLE}7">Learn more</a></p><p>All biometrics stored on your device can be used to verify '
+                 "purchases made through this Google Account: 123456789012.</p>"),
+}
+
+
+def play(name="cancelled", sender=GOOGLE, more="", hash_="%23"):
+    subject, body = PLAY[name]
+    return (f"From: {sender}\r\nSubject: {subject}\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset=utf-8\r\n\r\n"
+            f"{body}{more}{_FOOT.replace('%HASH%', hash_)}")
+
+
+@pytest.mark.parametrize("hash_", ["%23", "#"])
+@pytest.mark.parametrize("name", PLAY)
+def test_google_notices_with_tracked_links_are_safe(check, name, hash_):
+    r = check.analyzer.analyze(play(name, hash_=hash_))
+    assert r["level"] == "safe" and r["official_notice"], (r["risk_score"], r["advice"])
+
+
+@pytest.mark.parametrize("change", [
+    {"sender": '"Google Play" <googleplay-noreply@google-billing.top>'},
+    {"sender": '"Google Play" <google.play.help@gmail.com>'},
+    {"more": '<a href="https://c.gle.evil.net/AOA7T2">Update payment</a>'},
+    {"more": '<a href="https://evil@c.gle/AOA7T2">Update payment</a>'},
+    {"more": '<a href="https://play-refund.example/form">Get a refund</a>'},
+    {"more": "<p>If you did not cancel, call us on +1 (888) 555-0142.</p>"},
+    {"more": "<p>Reply with your OTP and card number to get a refund.</p>"},
+    {"more": f'<p>To get a refund, <a href="{CGLE}9">open the document</a>.</p>'},
+    {"more": f'<p>Support shared a file with you. <a href="{CGLE}9">Open</a></p>'},
+])
+def test_tracked_links_do_not_help_a_fake(check, change):
+    r = check.analyzer.analyze(play(**change))
+    assert "official_notice" not in r and r["is_spam"], (r["level"], r["risk_score"])
+
+
 @pytest.fixture(scope="module")
 def scan():
     return Analyzer(SpamDetector(use_transformer=True)).analyze
