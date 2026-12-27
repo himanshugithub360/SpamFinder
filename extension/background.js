@@ -37,6 +37,7 @@ function slim(r) {
   return {
     good,
     promo: Boolean(r.promotion),
+    jobAlert: Boolean(r.job_alert),
     knownSender: (r.signals || []).some((s) => s.id === "company_promotion"),
     level: String(r.level || "safe"),
     level_label: String(r.level_label || ""),
@@ -44,8 +45,8 @@ function slim(r) {
     scam_type: r.scam_type ? { label: String(r.scam_type.label || ""), about: String(r.scam_type.about || "") } : null,
     flags,
     advice: r.advice ? { summary: String(r.advice.summary || ""), steps: (r.advice.steps || []).slice(0, 4).map(String) } : null,
-    links: (r.links || []).slice(0, 5).map((l) => ({
-      display: String(l.display || ""), level: String(l.level || "safe"),
+    links: (r.links || []).slice(0, 200).map((l) => ({
+      display: String(l.display || ""), domain: String(l.domain || ""), level: String(l.level || "safe"),
       listed: Boolean(l.reputation && l.reputation.listed),
     })),
     online: r.online_check ? { checked: Number(r.online_check.checked || 0), listed: Number(r.online_check.listed || 0) } : null,

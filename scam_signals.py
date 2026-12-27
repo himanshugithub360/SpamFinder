@@ -815,11 +815,14 @@ REPORT_LINKS = [
 ]
 
 
-def build_advice(level: str, scam_type: dict | None, signals: list[Signal], note: str | None = None) -> dict:
+def build_advice(level: str, scam_type: dict | None, signals: list[Signal], note: str | None = None,
+                 job_alert: bool = False) -> dict:
     if level == "safe" and any(s.id == "official_notice" for s in signals):
         return {"summary": "The sender's address and links belong to the real company. Addresses can be forged, "
                            "so to be sure, open the company's app or website yourself and check there.",
-                "steps": [], "report": []}
+                "steps": ["Even on a real job site, a fake employer can post a job. Never pay a fee to get one.",
+                          "Look the employer up on its own website before you share documents or bank details."]
+                if job_alert else [], "report": []}
     if any(s.id == "company_promotion" for s in signals):
         return {"summary": "This looks like advertising from a real company, not a scam.",
                 "steps": ["Don't want these? Use the Unsubscribe option at the top or bottom of the email.",

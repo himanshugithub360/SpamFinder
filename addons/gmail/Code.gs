@@ -107,7 +107,8 @@ function resultCard_(r) {
     card.addSection(fs);
   }
 
-  var links = (r.links || []).slice(0, 5);
+  var rank = { danger: 0, caution: 1, safe: 2 };  // risky links first, so they are never cut off
+  var links = (r.links || []).slice().sort(function (a, b) { return rank[a.level] - rank[b.level]; }).slice(0, 5);
   if (links.length) {
     var ls = CardService.newCardSection().setHeader('Links (made safe to copy)');
     var label = { danger: 'Dangerous', caution: 'Suspicious', safe: 'Looks OK' };

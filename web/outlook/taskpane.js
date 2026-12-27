@@ -59,11 +59,12 @@
       level: r.level, level_label: r.level_label, risk: Math.round((r.risk_score || 0) * 100),
       scam_type: r.scam_type ? { label: r.scam_type.label, about: r.scam_type.about } : null,
       promo: Boolean(r.promotion),
+      jobAlert: Boolean(r.job_alert),
       knownSender: (r.signals || []).some((s) => s.id === "company_promotion"),
       good: (r.signals || []).filter((s) => s.weight < 0).slice(0, 3).map((s) => ({ title: s.title, detail: s.detail })),
       flags: (r.signals || []).filter((s) => s.weight > 0).slice(0, 4).map((s) => ({ title: s.title, detail: s.detail, severity: s.severity })),
       advice: r.advice ? { summary: r.advice.summary, steps: (r.advice.steps || []).slice(0, 4) } : null,
-      links: (r.links || []).slice(0, 5).map((l) => ({ display: l.display, level: l.level, listed: Boolean(l.reputation && l.reputation.listed) })),
+      links: (r.links || []).slice(0, 200).map((l) => ({ display: l.display, domain: l.domain, level: l.level, listed: Boolean(l.reputation && l.reputation.listed) })),
       online: r.online_check ? { checked: r.online_check.checked, listed: r.online_check.listed } : null,
     };
   }

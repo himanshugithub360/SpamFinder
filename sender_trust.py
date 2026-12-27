@@ -187,6 +187,11 @@ def company_promotion(mail: ParsedEmail | None, text: str, links: list[LinkRepor
                   [mail.from_address])
 
 
+def is_job_alert(mail: ParsedEmail, text: str) -> bool:
+    """True for a job site's email about jobs. Call it only for an email that official_notice() trusts."""
+    return _company(mail.from_domain) in JOB_BOARDS and bool(re.search(r"(?i)\b(jobs?|hiring|internships?|vacanc(y|ies))\b", text))
+
+
 def _asks_to_call(text: str) -> bool:
     """A phone number close to words such as "call us". "We will never call you" doesn't count."""
     for m in _CALL.finditer(text):

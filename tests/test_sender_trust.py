@@ -34,6 +34,7 @@ def test_genuine_google_play_notice_is_safe(check):
     assert r["level"] == "safe" and r["official_notice"]
     assert not [s for s in r["signals"] if s["weight"] > 0]
     assert "forged" in r["advice"]["summary"]
+    assert "job_alert" not in r and not r["advice"]["steps"]
 
 
 @pytest.mark.parametrize("threshold", [0.2, 0.5, 0.8])
@@ -345,6 +346,7 @@ def test_job_alerts_are_safe(check, name):
     r = check.analyzer.analyze(JOB_ALERTS[name])
     assert r["level"] == "safe" and r.get("official_notice"), (r["level"], r["risk_score"], r["advice"])
     assert not [s for s in r["signals"] if s["weight"] > 0]
+    assert r["job_alert"] and "Never pay" in r["advice"]["steps"][0]
     assert "tech" not in [lk["domain"].lower().rsplit(".", 1)[-1] for lk in r["links"]]
 
 
@@ -361,7 +363,7 @@ FAKE_ALERTS = {
 @pytest.mark.parametrize("name", FAKE_ALERTS)
 def test_fake_job_alerts_get_no_trust(check, name):
     r = check.analyzer.analyze(FAKE_ALERTS[name])
-    assert "official_notice" not in r and r["level"] != "safe", (r["level"], r["risk_score"])
+    assert "official_notice" not in r and "job_alert" not in r and r["level"] != "safe", (r["level"], r["risk_score"])
 
 
 def test_degrees_are_not_links_but_websites_are():

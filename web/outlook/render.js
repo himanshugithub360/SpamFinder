@@ -93,6 +93,20 @@
     return box;
   }
 
+  // Risky links first and in full; harmless ones as one row per website, so nothing risky is ever cut off.
+  function groupLinks(links) {
+    const rank = { danger: 0, caution: 1, safe: 2 };
+    const rows = new Map();
+    links.forEach((l) => {
+      const level = l.level in rank ? l.level : "safe";
+      const text = level === "safe" && l.domain ? l.domain.replace(/\./g, "[.]") : l.display;
+      const key = `${level} ${text}`;
+      if (rows.has(key)) rows.get(key).count += 1;
+      else rows.set(key, { text, level, listed: Boolean(l.listed), count: 1 });
+    });
+    return [...rows.values()].sort((a, b) => rank[a.level] - rank[b.level]);
+  }
+
   function result(r) {
     const level = ["danger", "spam", "caution", "safe"].includes(r.level) ? r.level : "safe";
     const tone = r.promo && level === "spam" ? "caution" : level; // advertising is unwanted, not dangerous
@@ -113,6 +127,11 @@
     if (r.scam_type && r.scam_type.label) {
       const box = el("div", "sf-box");
       box.append(el("b", "", r.scam_type.label), el("p", "", r.scam_type.about));
+      root.append(box);
+    }
+    if (r.jobAlert) {
+      const box = el("div", "sf-box");
+      box.append(el("b", "", "Job alert"), el("p", "", "An automatic email from a real job site."));
       root.append(box);
     }
     if (r.advice && r.advice.summary) {
@@ -146,12 +165,14 @@
       root.append(el("p", "sf-h", "Links (made safe to copy)"));
       const box = el("div", "sf-box");
       const LABEL = { danger: "Dangerous", caution: "Suspicious", safe: "Looks OK" };
-      r.links.forEach((l) => {
+      const rows = groupLinks(r.links);
+      rows.slice(0, 8).forEach((l) => {
         const row = el("div", "sf-link");
-        const lv = ["danger", "caution", "safe"].includes(l.level) ? l.level : "safe";
-        row.append(el("span", "", l.display), el("span", `sf-tag ${lv}`, l.listed ? "On phishing list" : LABEL[lv]));
+        row.append(el("span", "", l.count > 1 ? `${l.text} (${l.count} links)` : l.text),
+          el("span", `sf-tag ${l.level}`, l.listed ? "On phishing list" : LABEL[l.level]));
         box.append(row);
       });
+      if (rows.length > 8) box.append(el("div", "sf-link", `and ${rows.length - 8} more`));
       root.append(box);
     }
     if (r.online) {
@@ -175,5 +196,5 @@
     return [...head, `Content-Type: multipart/mixed; boundary="${mark}"`, "", `--${mark}`, type, "", html, ...parts, `--${mark}--`, ""].join("\r\n");
   }
 
-  globalThis.SFRender = { buildEmail, CSS, LOGO, el, state, result, SITE: "https://spamfinder-jeko.onrender.com/app/" };
+  globalThis.SFRender = { buildEmail, groupLinks, CSS, LOGO, el, state, result, SITE: "https://spamfinder-jeko.onrender.com/app/" };
 })();

@@ -44,7 +44,7 @@ from scam_signals import (
     text_signals,
     trust_credit,
 )
-from sender_trust import WORDING_ONLY, company_promotion, official_notice, plain_advert
+from sender_trust import WORDING_ONLY, company_promotion, is_job_alert, official_notice, plain_advert
 from spam_utils import DEFAULT_THRESHOLD, SpamDetector
 from text_normalize import normalize_text
 
@@ -250,8 +250,11 @@ class Analyzer:
             report["model_scores"] = {"classic": round(parts[0], 4),
                                       "transformer": None if parts[1] is None else round(parts[1], 4),
                                       "extra": None if len(parts) < 3 or parts[2] is None else round(parts[2], 4)}
+        job_alert = bool(notice) and is_job_alert(mail, clean)
         if notice:
             report["official_notice"] = True
+        if job_alert:
+            report["job_alert"] = True
         if promo or advert:
             report["promotion"] = True  # shown in a milder colour than a scam
         if compact:
@@ -264,7 +267,7 @@ class Analyzer:
             "obfuscation": {"tricks": norm.tricks, "examples": norm.examples},
             "clean_text": clean if clean != content else None,
             "email": mail.to_dict() if mail else None,
-            "advice": build_advice(level, scam_type, signals, notice_note),
+            "advice": build_advice(level, scam_type, signals, notice_note, job_alert),
         })
         return report
 

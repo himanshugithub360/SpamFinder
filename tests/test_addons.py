@@ -128,3 +128,11 @@ def test_extension_and_outlook_pane_know_the_promotion_signal():
     for path in (EXT / "background.js", ROOT / "web" / "outlook" / "taskpane.js", ROOT / "web" / "app" / "app.js"):
         assert "r.promotion" in path.read_text(encoding="utf-8")
     assert "r.promo" in (EXT / "render.js").read_text(encoding="utf-8")
+
+
+def test_panels_show_job_alerts_and_never_cut_risky_links():
+    render = (EXT / "render.js").read_text(encoding="utf-8")
+    assert "r.jobAlert" in render and "groupLinks(r.links)" in render
+    for path in (EXT / "background.js", ROOT / "web" / "outlook" / "taskpane.js"):
+        src = path.read_text(encoding="utf-8")
+        assert "r.job_alert" in src and "domain:" in src and "slice(0, 5)" not in src
