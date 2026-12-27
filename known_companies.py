@@ -23,6 +23,8 @@ KNOWN_COMPANIES: dict[str, tuple[str, ...]] = {
     "Naukri": ("naukri.com", "ambitionbox.com"), "foundit": ("foundit.in",), "Indeed": ("indeed.com",),
     "Glassdoor": ("glassdoor.com", "glassdoor.co.in"), "Internshala": ("internshala.com",),
     "Wellfound": ("wellfound.com", "angel.co"),
+    # sends receipts for other businesses (see RECEIPTS_FOR_OTHERS)
+    "Razorpay": ("razorpay.com",),
     # games and video
     "PlayStation": ("playstation.com", "sony.com"), "Nintendo": ("nintendo.com",), "Epic Games": ("epicgames.com",),
     "EA": ("ea.com",), "Riot Games": ("riotgames.com",), "Disney+": ("disneyplus.com",),
@@ -47,6 +49,15 @@ KNOWN_COMPANIES: dict[str, tuple[str, ...]] = {
 
 # Their job alerts are genuine, but employers and members write part of the text.
 JOB_BOARDS = {"linkedin", "Naukri", "foundit", "Indeed", "Glassdoor", "Internshala", "Wellfound"}
+
+# Their receipts are genuine, but the business that was paid can be anyone: "be careful", never "safe".
+RECEIPTS_FOR_OTHERS = {"Razorpay"}
+# Support numbers, digits only. SBI, HDFC and ICICI publish theirs on their own websites (checked December 2026);
+# Netflix India prints its number at the bottom of its genuine emails.
+SUPPORT_NUMBERS = {
+    "netflix": {"0008009191743"}, "sbi": {"18001234", "18002100", "1800112211", "18004253800"},
+    "hdfc": {"18001600", "18002600"}, "icici": {"18001080"},
+}
 
 
 def known_company(host: str) -> str | None:

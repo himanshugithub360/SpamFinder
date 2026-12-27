@@ -42,8 +42,8 @@ BRANDS: dict[str, tuple[str, ...]] = {
     "royalmail": ("royalmail.com",),
     "indiapost": ("indiapost.gov.in",),
     "sbi": ("sbi.co.in", "onlinesbi.sbi", "onlinesbi.com", "sbi.bank.in"),
-    "hdfc": ("hdfcbank.com", "hdfcbank.net", "hdfc.com"),
-    "icici": ("icicibank.com",),
+    "hdfc": ("hdfcbank.com", "hdfcbank.net", "hdfc.com", "hdfc.bank.in"),
+    "icici": ("icicibank.com", "icici.bank.in"),
     "axis": ("axisbank.com",),
     "kotak": ("kotak.com",),
     "paytm": ("paytm.com",),
@@ -597,7 +597,8 @@ _GENUINE_OTP = re.compile(
     r"\b(do not|don'?t|never) share\b[^.\n]{0,40}\b(otp|code|pin|password)\b"
     r"|(ओटीपी|OTP|कोड|पिन|पासवर्ड)[^\n]{0,60}(साझा|शेयर) (न|ना|नहीं|मत)\b"
     r"|\b(otp|code|pin)\b[^\n]{0,50}\bshare (na|mat|nahi)\b", re.I)
-_NEGATION = re.compile(r"\b(do not|don'?t|never|not|won'?t|will never)\b[^.\n]{0,30}$", re.I)
+_NEGATION = re.compile(r"\b(do not|don'?t|never|not|won'?t|will never)\b[^.\n]{0,30}$"
+                       r"|\bnever (ask|request)s?\b(?:(?!\bbut\b)[^.\n]){0,70}$", re.I)
 
 
 def text_signals(text: str, brands: list[str]) -> list[Signal]:
@@ -606,7 +607,7 @@ def text_signals(text: str, brands: list[str]) -> list[Signal]:
         evidence = []
         for m in pattern.finditer(text):
             # Skip warnings such as "never share your OTP" — they're what genuine services say.
-            before = text[max(0, m.start() - 40):m.start()]
+            before = text[max(0, m.start() - 90):m.start()]
             if sid in ("credentials", "personal_info", "remote_access") and _NEGATION.search(before):
                 continue
             snippet = m.group(0).strip()
@@ -823,6 +824,9 @@ def build_advice(level: str, scam_type: dict | None, signals: list[Signal], note
                 "steps": ["Even on a real job site, a fake employer can post a job. Never pay a fee to get one.",
                           "Look the employer up on its own website before you share documents or bank details."]
                 if job_alert else [], "report": []}
+    if any(s.id == "official_partly" for s in signals) and level in ("caution", "safe"):
+        return {"summary": "This looks like a genuine company email, but check one thing first.",
+                "steps": [note] if note else [], "report": []}
     if any(s.id == "company_promotion" for s in signals):
         return {"summary": "This looks like advertising from a real company, not a scam.",
                 "steps": ["Don't want these? Use the Unsubscribe option at the top or bottom of the email.",

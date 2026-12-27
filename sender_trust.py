@@ -11,7 +11,7 @@ import re
 from urllib.parse import parse_qs, unquote, unquote_plus
 
 from email_tools import ParsedEmail
-from known_companies import JOB_BOARDS, known_company
+from known_companies import JOB_BOARDS, RECEIPTS_FOR_OTHERS, SUPPORT_NUMBERS, known_company
 from scam_signals import BRANDS, FREE_MAIL, LinkReport, Signal, brand_label, find_urls, is_official
 from text_normalize import split_url
 
@@ -52,7 +52,23 @@ _FORWARDERS = re.compile(r"(?i)^/(url|amp|imgres|aclk|redirect|gp/redirect\.html
 # The only warnings that genuine account and billing notices also trigger. Any other warning blocks the trust.
 WORDING_ONLY = {"urgency", "threat", "account_verify", "payment", "generic_greeting", "shouting", "brand_pressure"}
 _CALL = re.compile(r"(?i)\b(call|dial|ring|helpline|toll[- ]?free|whats ?app|telegram)\b|कॉल|फोन कर")
-_PHONE = re.compile(r"(?<![\w.])\+?\(?\d(?:[\s().-]{0,2}\d){8,13}(?!\w)")
+_PHONE = re.compile(r"(?<![\w.])(?:\+?\(?\d(?:[\s().-]{0,2}\d){8,13}|1800[\s-]?\d{2}[\s-]?\d{2})(?!\w)")
+# "Questions? Call ..." at the bottom is an ordinary support line. "Call now to cancel" is how phone scams work.
+_SUPPORT_LINE = re.compile(r"(?i)\b(questions?|quer(y|ies)|help|support|customer (care|service)|toll[- ]?free|assistance)\b|टोल फ्री")
+_CALL_DEMAND = re.compile(
+    r"(?i)\b(cancel\w*|refunds?|disputes?|charged?|did(n['’]?t| not)|not you|wasn['’]?t you|unauthori\w+|unrecogni\w+|immediately"
+    r"|urgent\w*|now|today|within|verify|unlock|suspend\w*|block\w*|fraud\w*|hacked|infected|expir\w+)\b|तुरंत|अभी")
+# Alarm anywhere in the email makes an unknown "support" number a trap, however far apart the two are.
+_ALARM = re.compile(r"(?i)\b(not you|wasn['’]?t you|unauthori\w+|did(n['’]?t| not) (make|authori\w+|recogni\w+|request|place)"
+                    r"|immediately|refunds?|suspicious|hacked|infected)\b|तुरंत")
+# "Pay Rs 500 to refund@ybl": money sent to a UPI ID.
+_PAY_TO_UPI = re.compile(r"(?i)\b(pay|send|transfer|deposit)\b[^\n]{0,80}?[\w.-]+@[a-z]{2,}\b(?!\.\w)")
+_RECEIPT = re.compile(r"(?i)\b(paid successfully|payment (was )?successful)\b")
+_PAY_REQUEST = re.compile(r"(?i)\b(pay now|requests? (a )?payment|requested|payment link|due|overdue|kyc)\b")
+# "Write to help@elsewhere.example": the reader's own address in "emailed to you@gmail.com" doesn't count.
+_WRITE_TO = re.compile(r"(?i)\b(write to|e-?mail us|mail us|contact( us)?|repl(y|ies) to|reach( us)?|send\w*( an?)? (e-?)?mail)\b[^.\n]{0,40}?"
+                       r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
+_REPLY = re.compile(r"(?i)\b(repl(y|ies|ying)|respond|write back|get back to)\b")
 _NEVER = re.compile(r"(?i)\b(never|not|won'?t|don'?t|n't|n’t)\b[^.,;:!?\n]{0,25}$")
 _IMAGES = {"png", "jpg", "jpeg", "gif", "webp"}  # logos; images in the text aren't readable either way
 _FILE = re.compile(r"(?i)\b(attached|attachment|enclosed)\b")
@@ -165,7 +181,7 @@ def plain_advert(mail: ParsedEmail | None, text: str, signals: list[Signal]) -> 
     return bool(mail and mail.from_domain and mail.from_domain not in FREE_MAIL and not mail.attachments
                 and not any(s.weight > 0 and s.id not in _SALES_PRESSURE for s in signals)
                 and not _PERSONAL.search(text) and not _RISKY_GOODS.search(text)
-                and not _asks_to_call(text) and _promo_words(text) >= 2)
+                and not _call_request(text) and _promo_words(text) >= 2)
 
 
 def company_promotion(mail: ParsedEmail | None, text: str, links: list[LinkReport],
@@ -181,7 +197,7 @@ def company_promotion(mail: ParsedEmail | None, text: str, links: list[LinkRepor
     if any(s.weight > 0 and s.id not in _SALES_PRESSURE for s in signals):
         return None
     # "Apply now" and "recommended for you" are normal in a job alert, so they don't make it an advert.
-    if _PERSONAL.search(text) or _asks_to_call(text) \
+    if _PERSONAL.search(text) or _call_request(text, brand) == "ask" \
             or _promo_words(_ALERT_WORDS.sub(" ", text) if brand in JOB_BOARDS else text) < (1 if brand in JOB_BOARDS else 2):
         return None
     links = [lk for lk in links if not _sentence_break(lk)]
@@ -204,14 +220,23 @@ def is_job_alert(mail: ParsedEmail, text: str) -> bool:
     return _company(mail.from_domain) in JOB_BOARDS and bool(re.search(r"(?i)\b(jobs?|hiring|internships?|vacanc(y|ies))\b", text))
 
 
-def _asks_to_call(text: str) -> bool:
-    """A phone number close to words such as "call us". "We will never call you" doesn't count."""
+def _call_request(text: str, brand: str | None = None) -> str | None:
+    """How the text uses a phone number: "ask" (call us now), "support" (an ordinary support line) or None.
+
+    The company's own published numbers and "we will never call you" don't count.
+    """
+    found = None
     for m in _CALL.finditer(text):
         if _NEVER.search(text[max(0, m.start() - 30):m.start()]):
             continue
-        if _PHONE.search(text[max(0, m.start() - 120):m.end() + 120]):
-            return True
-    return False
+        around = text[max(0, m.start() - 120):m.end() + 120]
+        numbers = {re.sub(r"\D", "", p.group(0)) for p in _PHONE.finditer(around)} - SUPPORT_NUMBERS.get(brand, set())
+        if not numbers:
+            continue
+        if _CALL_DEMAND.search(around) or not _SUPPORT_LINE.search(around):
+            return "ask"
+        found = "support"
+    return found
 
 
 def _sentence_break(link: LinkReport) -> bool:
@@ -223,6 +248,7 @@ def official_notice(mail: ParsedEmail | None, text: str, links: list[LinkReport]
                     signals: list[Signal]) -> tuple[Signal | None, str | None]:
     """(good signal, None) when the email is safe to treat as the company's own notice.
 
+    (an "official_partly" signal, advice) when only one everyday detail can't be confirmed: "be careful", not a scam.
     (None, reason) when the address is a known company's but something else stops that, and (None, None) otherwise.
     """
     domain = mail.from_domain if mail else ""
@@ -244,10 +270,25 @@ def official_notice(mail: ParsedEmail | None, text: str, links: list[LinkReport]
     def blocked(why: str) -> tuple[None, str]:
         return None, f"The address is {name}'s, but {why}. Check in {name}'s own app or website."
 
-    if any(a.extension not in _IMAGES for a in mail.attachments) or _FILE.search(text):
+    unsure = []  # everyday details that a scammer could also use
+    files = {a.extension for a in mail.attachments} - _IMAGES
+    if files - {"pdf"} or (not files and _FILE.search(text)):
         return blocked("the email has or mentions an attachment")
-    if _asks_to_call(text):
+    if files:
+        unsure.append(f"Open the PDF only if you were expecting it. You can also find it in {name}'s own app or website.")
+    call = _call_request(text, brand)
+    if call == "ask" or (call and _ALARM.search(text)):
         return blocked("it asks you to call a phone number")
+    if call:
+        unsure.append(f"We couldn't confirm the phone number. If you need help, use the number on {name}'s own website.")
+    if _PAY_TO_UPI.search(text) or (not links and any(s.id == "payment" for s in signals)):
+        return blocked("it asks you to send money")
+    if any(not _belongs(m.groups()[-1].lower(), brand) for m in _WRITE_TO.finditer(text)):
+        return blocked("it asks you to write to an address outside the company")
+    if brand in RECEIPTS_FOR_OTHERS:
+        if not _RECEIPT.search(text) or _PAY_REQUEST.search(text):
+            return blocked("it was sent for another business, which could be anyone")
+        unsure.append(f"{name} sends receipts for other businesses. If you don't recognise this payment, report it to {name}.")
     if brand in JOB_BOARDS and (_LEADS_AWAY.search(text) or any(not _belongs(d.lower(), brand)
                                                                 for d in _EMAIL.findall(text))):
         return blocked("the text asks for a fee or gives contact details outside the site, as fake jobs do")
@@ -261,14 +302,19 @@ def official_notice(mail: ParsedEmail | None, text: str, links: list[LinkReport]
     if any(tracked) and _ACCOUNT_ACTION.search(text):
         return blocked("it asks you to sign in or secure your account through a link that hides where it goes")
     own = [_own_page(lk, brand) or via for lk, via in zip(links, tracked)]
-    if not any(own):
+    if not links and _REPLY.search(re.sub(r"(?i)\b(do not|don['’]?t|please do not|cannot) (reply|respond)", " ", text)):
+        return blocked("it asks for a reply, which could go to someone else")
+    if links and not any(own):
         return blocked("no link goes to its own website")
     for lk, is_own in zip(links, own):
         if not is_own and not _footer_icon(lk, shown) and not _gmail_map(lk, text):
             return blocked(f"it also points to {_where(lk)}, which could be anyone's page")
     if len(find_urls(text)) >= 25:  # find_urls stops there, so some were not checked
         return blocked("it has too many links to check them all")
-    return Signal("official_notice", f"The address and links belong to {name}",
-                  f"Sent from {mail.from_address}, and all links go to {name}'s own website"
-                  + ("." if all(own) else ", apart from social, app-store or map links."),
-                  -0.4, "good", [mail.from_address]), None
+    where = "it has no links" if not links else f"all links go to {name}'s own website" \
+        + ("" if all(own) else ", apart from social, app-store or map links")
+    title = f"The address {'and links belong' if links else 'belongs'} to {name}"
+    detail = f"Sent from {mail.from_address}, and {where}."
+    if unsure:
+        return Signal("official_partly", title, detail, -0.2, "good", [mail.from_address]), unsure[0]
+    return Signal("official_notice", title, detail, -0.4, "good", [mail.from_address]), None

@@ -201,7 +201,8 @@ class Analyzer:
             n_flags = 0
         if notice:
             # A company's own notice: alarming words ("suspended", "update your payment") are normal in these.
-            risk = min(risk, 0.3 * threshold)
+            # One detail that can't be confirmed, such as a support number, makes it "be careful" at most.
+            risk = min(risk, (0.3 if notice.id == "official_notice" else 0.7) * threshold)
             signals = [s for s in signals if s.id not in WORDING_ONLY and s.id != "official_links"] + [notice]
             n_flags = 0
         if mail:
@@ -250,6 +251,7 @@ class Analyzer:
             report["model_scores"] = {"classic": round(parts[0], 4),
                                       "transformer": None if parts[1] is None else round(parts[1], 4),
                                       "extra": None if len(parts) < 3 or parts[2] is None else round(parts[2], 4)}
+        notice = notice if notice and notice.id == "official_notice" else None
         job_alert = bool(notice) and is_job_alert(mail, clean)
         if notice:
             report["official_notice"] = True
