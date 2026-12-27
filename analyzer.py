@@ -44,6 +44,7 @@ from scam_signals import (
     text_signals,
     trust_credit,
 )
+from known_companies import known_company
 from sender_trust import company_promotion, is_job_alert, official_notice, payment_receipt, plain_advert, real_links
 from spam_utils import DEFAULT_THRESHOLD, SpamDetector
 from text_normalize import normalize_text
@@ -78,8 +79,9 @@ def sender_signals(mail: ParsedEmail, text_brands: list[str]) -> list[Signal]:
             out.append(Signal("lookalike_sender", f"Sender's address imitates {brand_label(look)}",
                               f"'{domain}' is made to look like {brand_label(look)}'s real address.", 0.5,
                               "high", [mail.from_address]))
+        sister = brands_mentioned(known_company(domain) or "")  # "SBI Card" from sbicard.com is no imitation of SBI
         for brand in brands_mentioned(mail.from_name):
-            if not is_official(domain, brand):
+            if not is_official(domain, brand) and brand not in sister:
                 out.append(Signal("spoofed_sender", f"Sender pretends to be {brand_label(brand)}",
                                   f"The name says {brand_label(brand)}, but the email came from '{domain}'.",
                                   0.45, "high", [sender]))

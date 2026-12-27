@@ -139,3 +139,15 @@ def test_real_companies_with_a_brand_in_their_name(check, site):
     fake = site.replace(".", "-pay.", 1)
     assert check(_html(f"Billing <noreply@{fake}>", "Payment due", body.format(fake)))["level"] != "safe"
     assert check(_html(f"Billing <noreply@{site}>", "Payment due", body.format(fake)))["level"] != "safe"
+
+
+@pytest.mark.parametrize("name, site, level", [
+    ("SBI Card", "sbicard.com", "safe"), ("HDFC Life", "hdfclife.com", "safe"), ("ICICI Direct", "icicidirect.com", "safe"),
+    ("Paytm Money", "paytmmoney.com", "safe"), ("Amazon Pay", "amazonpay.in", "safe"),
+    ("SBI Card", "sbicard-pay.com", "spam"), ("Netflix", "sbicard.com", "caution"), ("SBI", "upstox.com", "caution"),
+])
+def test_sister_company_names_are_not_impersonation(check, name, site, level):
+    report = check(_html(f"{name} <statements@{site}>", "Payment due", "<p>Your payment of Rs 4,500 is due on 5 January.</p>"
+                         f"<a href='https://www.{site}/pay'>Pay now</a>"))
+    assert report["level"] == level
+    assert any(s["id"] == "spoofed_sender" for s in report["signals"]) == (level != "safe")
