@@ -44,8 +44,8 @@ BRANDS: dict[str, tuple[str, ...]] = {
     "sbi": ("sbi.co.in", "onlinesbi.sbi", "onlinesbi.com", "sbi.bank.in"),
     "hdfc": ("hdfcbank.com", "hdfcbank.net", "hdfc.com", "hdfc.bank.in"),
     "icici": ("icicibank.com", "icici.bank.in"),
-    "axis": ("axisbank.com",),
-    "kotak": ("kotak.com",),
+    "axis": ("axisbank.com", "axis.bank.in"),
+    "kotak": ("kotak.com", "kotak.bank.in"),
     "paytm": ("paytm.com",),
     "phonepe": ("phonepe.com",),
     "chase": ("chase.com",),
@@ -77,7 +77,7 @@ BRANDS["incometax"] = ("incometax.gov.in", "gov.in")
 
 # Many-part public suffixes, so "evil.co.uk" -> registrable domain "evil.co.uk".
 _MULTI_SUFFIXES = {
-    "co.uk", "org.uk", "ac.uk", "gov.uk", "me.uk", "com.au", "net.au", "org.au", "co.in", "net.in",
+    "bank.in", "co.uk", "org.uk", "ac.uk", "gov.uk", "me.uk", "com.au", "net.au", "org.au", "co.in", "net.in",
     "org.in", "gov.in", "ac.in", "co.jp", "com.br", "co.za", "com.mx", "com.sg", "co.nz", "com.tr",
     "com.cn", "com.hk", "co.kr", "com.ar", "bank.in",
 }
@@ -154,6 +154,8 @@ def is_official(domain: str, brand: str) -> bool:
 
 def lookalike_brand(domain: str) -> str | None:
     """Brand that `domain` imitates (paypa1.com, arnazon.in, micros0ft-support.com), if any."""
+    if known_company(domain):  # Upstox contains "ups", SBI Card contains "sbi"
+        return None
     reg = registrable_domain(domain)
     name = reg.split(".")[0]
     candidates = {name, name.translate(_LEET), name.translate(_LEET_I), name.replace("rn", "m"),
@@ -172,6 +174,8 @@ def lookalike_brand(domain: str) -> str | None:
 
 def brand_in_domain(domain: str) -> str | None:
     """Brand named inside a domain that does not belong to it (paypal.secure-login.com)."""
+    if known_company(domain):  # Upstox contains "ups", SBI Card contains "sbi"
+        return None
     labels = re.split(r"[.\-_]", domain.lower())
     for brand in BRANDS:
         if len(brand) < 4 and brand not in ("sbi", "ups", "irs", "dhl"):
@@ -264,6 +268,8 @@ def analyze_url(url: str, shown_as: str | None = None) -> LinkReport:
         official_for = None
         add(0.25, f"Opens a private {MESSAGING_HOSTS[host]} chat – scammers move victims there to avoid filters")
 
+    if "bank.in." in host:  # only real banks have names that end in .bank.in
+        add(0.6, "Imitates the .bank.in addresses that only Indian banks can have")
     if not official_for and not is_ip and host and host not in MESSAGING_HOSTS:
         tld = host.rsplit(".", 1)[-1]
         if reg in SHORTENERS or host in SHORTENERS:
@@ -827,6 +833,10 @@ def build_advice(level: str, scam_type: dict | None, signals: list[Signal], note
     if any(s.id == "official_partly" for s in signals) and level in ("caution", "safe"):
         return {"summary": "This looks like a genuine company email, but check one thing first.",
                 "steps": [note] if note else [], "report": []}
+    if any(s.id == "payment_receipt" for s in signals) and level in ("caution", "safe"):
+        return {"summary": "This looks like an ordinary payment receipt.",
+                "steps": ["If you don't recognise this payment, don't open its links or files. Check your bank or UPI app instead."],
+                "report": []}
     if any(s.id == "company_promotion" for s in signals):
         return {"summary": "This looks like advertising from a real company, not a scam.",
                 "steps": ["Don't want these? Use the Unsubscribe option at the top or bottom of the email.",

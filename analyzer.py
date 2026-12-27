@@ -44,7 +44,7 @@ from scam_signals import (
     text_signals,
     trust_credit,
 )
-from sender_trust import WORDING_ONLY, company_promotion, is_job_alert, official_notice, plain_advert
+from sender_trust import company_promotion, is_job_alert, official_notice, payment_receipt, plain_advert, real_links
 from spam_utils import DEFAULT_THRESHOLD, SpamDetector
 from text_normalize import normalize_text
 
@@ -166,6 +166,7 @@ class Analyzer:
                     seen.add(href.lower())
                     links.append(analyze_url(href, shown_as=shown))
             signals.extend(sender_signals(mail, brands))
+            links = real_links(mail, links)
         online_info = None
         if online:
             online_info = self._check_online(links, signals)
@@ -203,7 +204,13 @@ class Analyzer:
             # A company's own notice: alarming words ("suspended", "update your payment") are normal in these.
             # One detail that can't be confirmed, such as a support number, makes it "be careful" at most.
             risk = min(risk, (0.3 if notice.id == "official_notice" else 0.7) * threshold)
-            signals = [s for s in signals if s.id not in WORDING_ONLY and s.id != "official_links"] + [notice]
+            signals = [s for s in signals if s.weight <= 0 and s.id != "official_links"] + [notice]
+            n_flags = 0
+        receipt = payment_receipt(mail, clean, links, signals, brands) if not notice and not promo else None
+        if receipt:
+            risk = min(risk, 0.7 * threshold)
+            advert = False
+            signals = [s for s in signals if s.weight <= 0] + [receipt]
             n_flags = 0
         if mail:
             files = {a.extension for a in mail.attachments}
@@ -211,6 +218,8 @@ class Analyzer:
                 risk = max(risk, threshold)
             elif files & CAREFUL_EXT:
                 risk = max(risk, 0.7 * threshold)
+        if any(lk.level == "danger" for lk in links):  # never "safe" with a dangerous link in it
+            risk = max(risk, 0.7 * threshold)
         level = "spam" if promo or advert else risk_level(risk, threshold)
         is_spam = risk >= threshold
 

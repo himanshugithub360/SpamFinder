@@ -2,9 +2,10 @@
 
 import pytest
 
-from payment_samples import _html, netflix, phonepe, phonepe_invoice, razorpay, sbi
+from payment_samples import EVERYDAY, _html, angel_one, netflix, pdf, phonepe, phonepe_invoice, razorpay, sbi, small_shop, stripe
 
 from analyzer import Analyzer
+from scam_signals import analyze_url, is_official
 from spam_utils import SpamDetector
 
 SBI = "SBCollect <donotreply.inb@alerts.sbi.co.in>"
@@ -71,3 +72,70 @@ def test_never_ask_exemption_stops_at_but(check):
     """"We never ask ... but send your card details" is still a request for card details."""
     report = check("We never ask for passwords but send your bank details to continue with the refund.")
     assert any(s["id"] == "personal_info" for s in report["signals"])
+
+
+UNKNOWN = {"electricity board", "small shop order", "college fee"}
+SHOP = "Example Store <mail@examplestore.io>"
+
+
+@pytest.mark.parametrize("name, mail", [(n, _html(*m)) for n, *m in EVERYDAY], ids=[e[0] for e in EVERYDAY])
+def test_everyday_payment_emails_are_not_scams(check, name, mail):
+    assert check(mail)["level"] == ("caution" if name in UNKNOWN else "safe")
+
+
+@pytest.mark.parametrize("mail", [small_shop(), stripe(), angel_one()], ids=["small-shop", "stripe", "angel-one"])
+def test_receipts_and_statements_with_a_pdf_are_not_scams(check, mail):
+    assert check(mail)["level"] == "caution"
+
+
+@pytest.mark.parametrize("mail", [
+    # a fake receipt that wants a call, a click to cancel, a payment, a password or a code
+    small_shop(more=f"<p>Didn't make this payment? Call {US_NUMBER} to cancel.</p>"),
+    small_shop(more="<p>If you did not make this payment, cancel it here.</p>"),
+    small_shop(more="<p>To confirm your payment, verify your card details.</p>"),
+    small_shop(more="<p>Reply with your OTP to complete the order.</p>"),
+    small_shop(link="https://examplestudio-login.example/login"),
+    small_shop(filename="invoice.exe"),
+    small_shop(filename="invoice.html"),
+    small_shop(sender="Example Studio <examplestudio.pay@gmail.com>"),
+    small_shop(sender="Example Studio <mail@examplestudio.top>", link="https://examplestudio.top/login"),
+    _html(SHOP, "Order confirmed", "<p>Thank you for your order. Norton 360 renewed for $399.99. Amount paid: $399.99.</p>"),
+    _html(SHOP, "Payment receipt", "<p>Your PayPal payment of $499.99 was successful. Amount paid $499.99.</p>"
+          '<a href="https://examplestore.io/x">View transaction</a>'),
+    # receipts sent through a payment company
+    stripe(sender="Eleven Labs <invoice@stripe-billing.top>"),
+    stripe(more=f"<p>Questions? Call {US_NUMBER}</p>"),
+    stripe(more="<p>To cancel this charge, visit our site.</p>", site="https://refund-desk.example"),
+    # a click counter that leads somewhere else
+    angel_one(to="angelone-kyc.top%2Flogin"),
+    angel_one(sender="Angel One <donotreply@angelone-in.top>"),
+    # a short link that isn't PhonePe's own
+    phonepe(icon="http://bit.ly/3xYzAbC"),
+], ids=str.__len__)
+def test_fake_receipts_are_still_flagged(check, mail):
+    assert check(mail)["is_spam"]
+
+
+def test_phonepe_short_links_are_only_trusted_from_phonepe(check):
+    report = check(_html(SHOP, "Hello", '<p>See this</p><a href="http://bit.ly/2b5M9WB">Open</a>'))
+    assert report["links"][0]["level"] != "safe"
+
+
+def test_indian_banks_new_addresses(check):
+    assert analyze_url("https://www.axis.bank.in/pay").level == "safe"
+    assert not is_official("other.bank.in", "hdfc")  # every bank has its own name in front of .bank.in
+    body = "<p>Your credit card payment of Rs 4,500 was received. Thank you.</p><a href='https://{0}/cards'>View</a>"
+    assert check(_html("PNB <alerts@pnb.bank.in>", "Payment received", body.format("www.pnb.bank.in")))["level"] == "safe"
+    assert check(_html("PNB <alerts@pnb.bank.in>", "Payment received", body.format("pnb-bank.in.net")))["level"] != "safe"
+    fake = "<p>Your credit card payment is due today. Pay now to avoid a penalty.</p><a href='https://axis-bank.in.net/pay'>Pay</a>"
+    assert check(_html("Axis Bank <alerts@axis-bank.in.net>", "Payment due", fake))["is_spam"]
+
+
+@pytest.mark.parametrize("site", ["sbicard.com", "hdfclife.com", "icicidirect.com", "paytmmoney.com", "amazonpay.in", "upstox.com"])
+def test_real_companies_with_a_brand_in_their_name(check, site):
+    assert analyze_url(f"https://www.{site}/pay").level == "safe"
+    body = "<p>Your payment of Rs 4,500 is due on 5 January. Please pay to avoid a late fee.</p><a href='https://www.{0}/pay'>Pay now</a>"
+    assert check(_html(f"Billing <noreply@{site}>", "Payment due", body.format(site)))["level"] == "safe"
+    fake = site.replace(".", "-pay.", 1)
+    assert check(_html(f"Billing <noreply@{fake}>", "Payment due", body.format(fake)))["level"] != "safe"
+    assert check(_html(f"Billing <noreply@{site}>", "Payment due", body.format(fake)))["level"] != "safe"

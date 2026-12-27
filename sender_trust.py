@@ -8,11 +8,12 @@ asks for something that works without a link: a code, a phone call, gift cards, 
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from urllib.parse import parse_qs, unquote, unquote_plus
 
 from email_tools import ParsedEmail
 from known_companies import JOB_BOARDS, RECEIPTS_FOR_OTHERS, SUPPORT_NUMBERS, known_company
-from scam_signals import BRANDS, FREE_MAIL, LinkReport, Signal, brand_label, find_urls, is_official
+from scam_signals import BRANDS, FREE_MAIL, LinkReport, Signal, analyze_url, brand_label, find_urls, is_official, registrable_domain
 from text_normalize import split_url
 
 # These companies' own emails can carry a stranger's text (invoices, shared files, messages), so they get no trust.
@@ -63,7 +64,17 @@ _ALARM = re.compile(r"(?i)\b(not you|wasn['’]?t you|unauthori\w+|did(n['’]?t
                     r"|immediately|refunds?|suspicious|hacked|infected)\b|तुरंत")
 # "Pay Rs 500 to refund@ybl": money sent to a UPI ID.
 _PAY_TO_UPI = re.compile(r"(?i)\b(pay|send|transfer|deposit)\b[^\n]{0,80}?[\w.-]+@[a-z]{2,}\b(?!\.\w)")
-_RECEIPT = re.compile(r"(?i)\b(paid successfully|payment (was )?successful)\b")
+_RECEIPT = re.compile(
+    r"(?i)\b(paid successfully|amount paid|(payment|recharge) (is |was |has been |went through )?(successful(ly)?|received|confirmed)"
+    r"|payment of [^\n.]{0,20}[\d,.]+ (is |was |has been )?(successful|received)|receipt from|you (paid|sent a payment)"
+    r"|received your [^\n.]{0,25}payment|thank(s| you) for your (payment|order|purchase)|order (is |has been )?confirmed)\b")
+# A fake receipt frightens the reader into cancelling a charge, or names a product that phone scams like to use.
+_RECEIPT_TRAP = re.compile(
+    r"(?i)\b(cancel\w*|disput\w+|refund\w*|renew\w*|charge(d|back)|fraud\w*|verify|verification|confirm your|update your|log ?in to (stop|avoid)"
+    r"|suspend\w*|locked|blocked|expir\w+|not (made|recogni[sz]e|you)|norton|mcafee|geek squad|antivirus|bitcoin|btc|crypto\w*|usdt"
+    r"|gift ?cards?|prize|winner|lottery|otp|pin|cvv|password|kyc|whats ?app|telegram)\b")
+# "The password is your PAN number": how banks and brokers lock the PDF statement they send.
+_PDF_PASSWORD = re.compile(r"(?i)\bpassword\b[^\n]{0,60}\b(pan|date of birth|dob|ddmmyyyy|customer id)\b")
 _PAY_REQUEST = re.compile(r"(?i)\b(pay now|requests? (a )?payment|requested|payment link|due|overdue|kyc)\b")
 # "Write to help@elsewhere.example": the reader's own address in "emailed to you@gmail.com" doesn't count.
 _WRITE_TO = re.compile(r"(?i)\b(write to|e-?mail us|mail us|contact( us)?|repl(y|ies) to|reach( us)?|send\w*( an?)? (e-?)?mail)\b[^.\n]{0,40}?"
@@ -76,6 +87,11 @@ _FILE = re.compile(r"(?i)\b(attached|attachment|enclosed)\b")
 # A company's own link trackers: only Google can make c.gle links. They hide the destination, and one copied from a
 # genuine "shared with you" email could open a stranger's document, so an email about shared files gets no trust.
 _TRACKERS = {"google": {"c.gle"}}
+# Short links in the footer of PhonePe's own receipts (Facebook, Twitter, complaints). A short link can't be changed by
+# anyone but the person who made it, so these exact addresses are safe; any other one is judged as usual.
+_OWN_SHORT_LINKS = {"phonepe": {"bit.ly/2b5M9WB", "bit.ly/2beGhXP", "phon.pe/bbpsGrivencePhonePe"}}
+# Amazon's click counter writes the real destination inside the link.
+_AWS_CLICK = re.compile(r"(?i)^https://[\w-]+\.r\.[\w-]+\.awstrack\.me/L0/([^/]+)/")
 _SHARED_FILE = re.compile(
     r"(?i)\bshared\b[^.\n]{0,40}\b(with you|files?|documents?|folders?|spreadsheets?|forms?)\b"
     r"|\b(open|view|review|sign|see|download|fill (in|out)) (the |this |your |a )?(shared |secure )?"
@@ -172,8 +188,58 @@ def _own_page(link: LinkReport, brand: str) -> bool:
 
 
 def _tracker(link: LinkReport, brand: str) -> bool:
+    if re.sub(r"^https?://", "", link.url) in _OWN_SHORT_LINKS.get(brand, ()):
+        return link.level == "safe"
     parts = split_url(link.url)
     return link.level == "safe" and parts.scheme.lower() == "https" and parts.netloc.lower() in _TRACKERS.get(brand, ())
+
+
+def real_links(mail: ParsedEmail | None, links: list[LinkReport]) -> list[LinkReport]:
+    """The links judged by where they really go: Amazon's click counter, and a company's own known short links."""
+    own = _OWN_SHORT_LINKS.get(_company(mail.from_domain) or "", ()) if mail and mail.from_domain else ()
+    out = []
+    for lk in links:
+        counted = _AWS_CLICK.match(lk.url)
+        if counted:
+            target = unquote(counted.group(1))
+            if target.lower().startswith(("http://", "https://")):
+                lk = analyze_url(target, shown_as=lk.shown_as)
+        elif re.sub(r"^https?://", "", lk.url) in own:
+            lk = replace(lk, level="safe", score=0.0, reasons=[])
+        out.append(lk)
+    return out
+
+
+def payment_receipt(mail: ParsedEmail | None, text: str, links: list[LinkReport], signals: list[Signal],
+                    brands: list[str]) -> Signal | None:
+    """A receipt from a business we don't know, which asks for nothing: "be careful", not a scam.
+
+    Fake receipts want something: a call, a "cancel" click, a payment or a password. Any of those stops this.
+    """
+    domain = mail.from_domain if mail else ""
+    if not domain or domain in FREE_MAIL or _company(domain) or not _RECEIPT.search(text):
+        return None
+    if any(s.weight > 0 and s.id not in {"generic_greeting", "payment", "risky_link"} for s in signals):
+        return None
+    if {a.extension for a in mail.attachments} - _IMAGES - {"pdf"} or set(brands) - {"phonepe", "paytm", "google", "gmail"}:
+        return None
+    if any(p.search(text) for p in (_PAY_REQUEST, _PAY_TO_UPI, _RECEIPT_TRAP, _ALARM, _REPLY)) or _call_request(text):
+        return None
+    home = registrable_domain(domain)
+    if any(registrable_domain(m.groups()[-1].lower()) != home for m in _WRITE_TO.finditer(text)):
+        return None
+    shown = {(href or "").lower(): (label or "") for href, label in mail.html_links}
+    for lk in links:
+        host = (split_url(lk.url if "://" in lk.url else "https://" + lk.url).hostname or "").lower()
+        # "login" in the address is normal for the shop's own site; any other warning is not.
+        own = registrable_domain(host) == home and all(r.startswith("Address contains") for r in lk.reasons)
+        if not own and not _footer_icon(lk, shown):
+            return None
+    if len(find_urls(text)) >= 25:
+        return None
+    return Signal("payment_receipt", "Looks like an ordinary payment receipt",
+                  f"It asks for nothing, and any links stay on the sender's own website ({home}).", -0.2, "good",
+                  [mail.from_address])
 
 
 def plain_advert(mail: ParsedEmail | None, text: str, signals: list[Signal]) -> bool:
@@ -191,7 +257,7 @@ def company_promotion(mail: ParsedEmail | None, text: str, links: list[LinkRepor
     if not domain or domain in FREE_MAIL or _STRANGER_SENDERS.search(mail.from_address) or mail.attachments:
         return None
     brand = _company(domain)
-    if brand is None or brand == "GitHub" \
+    if brand is None or brand == "GitHub" or brand in RECEIPTS_FOR_OTHERS \
             or any(is_official(domain, b) for b in _CARRIES_STRANGERS_TEXT - {"gmail", "outlook"}):
         return None
     if any(s.weight > 0 and s.id not in _SALES_PRESSURE for s in signals):
@@ -258,12 +324,18 @@ def official_notice(mail: ParsedEmail | None, text: str, links: list[LinkReport]
     if brand == "GitHub" and mail.from_address != "noreply@github.com":  # the others carry people's comments
         return None, None
     automatic = bool(_LINKEDIN_AUTOMATIC.match(mail.from_address))
-    if brand is None or not automatic \
+    if brand is None or not automatic and brand not in RECEIPTS_FOR_OTHERS \
             and any(is_official(domain, b) for b in _CARRIES_STRANGERS_TEXT - {"gmail", "outlook"}):
         return None, None
     if brand in _MEMBERS_WRITE:
         return None, None
-    if any(s.weight > 0 and s.id not in WORDING_ONLY for s in signals):
+    files = {a.extension for a in mail.attachments} - _IMAGES
+    allowed = set(WORDING_ONLY)
+    if files == {"pdf"} and _PDF_PASSWORD.search(text):
+        for s in signals:  # only the password of the PDF, not a code or a card number
+            if s.id in ("credentials", "personal_info") and all(re.search(r"(?i)password|\bpan\b", e) for e in s.evidence):
+                allowed.add(s.id)
+    if any(s.weight > 0 and s.id not in allowed for s in signals):
         return None, None  # the warnings themselves say why
     name = brand_label(brand) if brand in BRANDS else brand
 
@@ -271,19 +343,19 @@ def official_notice(mail: ParsedEmail | None, text: str, links: list[LinkReport]
         return None, f"The address is {name}'s, but {why}. Check in {name}'s own app or website."
 
     unsure = []  # everyday details that a scammer could also use
-    files = {a.extension for a in mail.attachments} - _IMAGES
     if files - {"pdf"} or (not files and _FILE.search(text)):
         return blocked("the email has or mentions an attachment")
     if files:
         unsure.append(f"Open the PDF only if you were expecting it. You can also find it in {name}'s own app or website.")
     call = _call_request(text, brand)
-    if call == "ask" or (call and _ALARM.search(text)):
+    if call == "ask" or (call and (brand in RECEIPTS_FOR_OTHERS or _ALARM.search(text))):
         return blocked("it asks you to call a phone number")
     if call:
         unsure.append(f"We couldn't confirm the phone number. If you need help, use the number on {name}'s own website.")
     if _PAY_TO_UPI.search(text) or (not links and any(s.id == "payment" for s in signals)):
         return blocked("it asks you to send money")
-    if any(not _belongs(m.groups()[-1].lower(), brand) for m in _WRITE_TO.finditer(text)):
+    writes_to = [m.groups()[-1].lower() for m in _WRITE_TO.finditer(text)]
+    if any(d in FREE_MAIL if brand in RECEIPTS_FOR_OTHERS else not _belongs(d, brand) for d in writes_to):
         return blocked("it asks you to write to an address outside the company")
     if brand in RECEIPTS_FOR_OTHERS:
         if not _RECEIPT.search(text) or _PAY_REQUEST.search(text):
@@ -307,7 +379,10 @@ def official_notice(mail: ParsedEmail | None, text: str, links: list[LinkReport]
     if links and not any(own):
         return blocked("no link goes to its own website")
     for lk, is_own in zip(links, own):
-        if not is_own and not _footer_icon(lk, shown) and not _gmail_map(lk, text):
+        # A receipt links to the shop that was paid as well.
+        shop = brand in RECEIPTS_FOR_OTHERS and lk.level == "safe" and lk.url.lower().startswith("https://") \
+            and (split_url(lk.url).hostname or "").lower() not in _OPEN_HOSTS and not _RECEIPT_TRAP.search(text)
+        if not is_own and not shop and not _footer_icon(lk, shown) and not _gmail_map(lk, text):
             return blocked(f"it also points to {_where(lk)}, which could be anyone's page")
     if len(find_urls(text)) >= 25:  # find_urls stops there, so some were not checked
         return blocked("it has too many links to check them all")
