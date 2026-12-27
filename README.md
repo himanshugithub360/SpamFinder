@@ -570,6 +570,6 @@ Found a genuine message that was flagged, or a scam that got through? Open an is
 <div align="center">
 <br/>
 
-Made by [himanshugithub360](https://github.com/himanshugithub360). If SpamFinder helped you, a star is appreciated.
+Made by ❤️ [himanshugithub360](https://github.com/himanshugithub360). If SpamFinder helped you, a star is appreciated.
 
 </div>
