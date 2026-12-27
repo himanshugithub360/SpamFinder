@@ -44,6 +44,11 @@
   .sf-box { margin-top:12px; padding:12px; border-radius:12px; border:1px solid var(--line); background: var(--card2); }
   .sf-box b { display:block; font-weight:600; }
   .sf-box p { margin:3px 0 0; color: var(--muted); font-size: 13px; }
+  .sf-cat { border-left-width:3px; } .sf-cat b { font-size:16px; }
+  .sf-cat-h { display:block; margin-bottom:4px; font: 500 10.5px/1.2 ui-monospace, "JetBrains Mono", Consolas, monospace;
+    letter-spacing:.14em; text-transform:uppercase; color: var(--muted); }
+  .sf-cat.danger, .sf-cat.spam { border-left-color: var(--danger); } .sf-cat.caution { border-left-color: var(--caution); }
+  .sf-cat.safe { border-left-color: var(--safe); } .sf-box p.sf-cat-kind { color: var(--text); font-weight:500; }
   .sf-advice.danger, .sf-advice.spam { border-color: rgba(255,97,89,.3); background: rgba(255,97,89,.07); color:#ffb4ae; }
   .sf-advice.caution { border-color: rgba(245,177,76,.3); background: rgba(245,177,76,.07); color:#f8d39a; }
   .sf-advice.safe { border-color: rgba(62,207,142,.3); background: rgba(62,207,142,.07); color:#9de8c4; }
@@ -124,14 +129,17 @@
     root.append(bar);
     requestAnimationFrame(() => requestAnimationFrame(() => (fill.style.width = `${Math.max(2, r.risk)}%`)));
 
-    if (r.scam_type && r.scam_type.label) {
+    if (r.category && r.category.label) {
+      // What kind of email it is. For a scam or spam, the second line says which kind.
+      const kind = r.scam_type && r.scam_type.label && r.category.id !== "promotional" ? r.scam_type : null;
+      const box = el("div", `sf-box sf-cat ${tone}`);
+      box.append(el("span", "sf-cat-h", "Category"), el("b", "", r.category.label));
+      if (kind) box.append(el("p", "sf-cat-kind", kind.label));
+      box.append(el("p", "", kind ? kind.about : r.jobAlert ? "An automatic email from a real job site." : r.category.about));
+      root.append(box);
+    } else if (r.scam_type && r.scam_type.label) {
       const box = el("div", "sf-box");
       box.append(el("b", "", r.scam_type.label), el("p", "", r.scam_type.about));
-      root.append(box);
-    }
-    if (r.jobAlert) {
-      const box = el("div", "sf-box");
-      box.append(el("b", "", "Job alert"), el("p", "", "An automatic email from a real job site."));
       root.append(box);
     }
     if (r.advice && r.advice.summary) {

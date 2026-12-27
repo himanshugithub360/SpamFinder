@@ -84,6 +84,10 @@ function resultCard_(r) {
       .setTopLabel('Verdict')
       .setText('<font color="' + color + '"><b>' + esc_(r.level_label || r.level) + '</b></font>')
       .setBottomLabel(risk + '% risk'));
+  if (r.category && r.category.label) {
+    top.addWidget(CardService.newDecoratedText().setTopLabel('Category').setText('<b>' + esc_(r.category.label) + '</b>')
+      .setBottomLabel(esc_(r.category.about || '')).setWrapText(true));
+  }
   if (r.scam_type && r.scam_type.label) {
     top.addWidget(CardService.newDecoratedText().setTopLabel('Looks like').setText(esc_(r.scam_type.label))
       .setBottomLabel(esc_(r.scam_type.about || '')).setWrapText(true));

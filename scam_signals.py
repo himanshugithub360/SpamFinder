@@ -835,7 +835,7 @@ def build_advice(level: str, scam_type: dict | None, signals: list[Signal], note
                 "steps": ["Even on a real job site, a fake employer can post a job. Never pay a fee to get one.",
                           "Look the employer up on its own website before you share documents or bank details."]
                 if job_alert else [], "report": []}
-    if any(s.id == "official_partly" for s in signals) and level in ("caution", "safe"):
+    if any(s.id in ("official_partly", "official_mostly") for s in signals) and level in ("caution", "safe"):
         return {"summary": "This looks like a genuine company email, but check one thing first.",
                 "steps": [note] if note else [], "report": []}
     if any(s.id == "payment_receipt" for s in signals) and level in ("caution", "safe"):

@@ -58,6 +58,7 @@
     return {
       level: r.level, level_label: r.level_label, risk: Math.round((r.risk_score || 0) * 100),
       scam_type: r.scam_type ? { label: r.scam_type.label, about: r.scam_type.about } : null,
+      category: r.category ? { id: r.category.id, label: r.category.label, about: r.category.about } : null,
       promo: Boolean(r.promotion),
       jobAlert: Boolean(r.job_alert),
       knownSender: (r.signals || []).some((s) => s.id === "company_promotion"),

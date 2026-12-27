@@ -21,6 +21,7 @@ So either strong evidence alone can raise the alarm, and both together raise it 
 
 from __future__ import annotations
 
+from categories import categorize
 from email_tools import ParsedEmail, looks_like_email, parse_email
 from scam_signals import (
     CAREFUL_EXT,
@@ -45,7 +46,7 @@ from scam_signals import (
     trust_credit,
 )
 from known_companies import known_company
-from sender_trust import company_promotion, is_job_alert, official_notice, payment_receipt, plain_advert, real_links
+from sender_trust import _company as sender_company, company_promotion, is_job_alert, official_notice, payment_receipt, plain_advert, real_links
 from spam_utils import DEFAULT_THRESHOLD, SpamDetector
 from text_normalize import normalize_text
 
@@ -191,7 +192,7 @@ class Analyzer:
         if online_info and online_info.get("listed"):
             risk = max(risk, formula)  # a link on a live phishing list always counts in full
         notice, notice_note = official_notice(mail, clean, links, signals)
-        # A company's own advert is spam: not a scam however sure the wording models are, and not a normal message.
+        # A company's own advert is safe, however sure the wording models are. Its category says "Promotional".
         promo = company_promotion(mail, clean, links, signals)
         advert = not promo and not notice and risk >= threshold and plain_advert(mail, clean, signals) \
             and all(lk.level == "safe" for lk in links)
@@ -199,13 +200,13 @@ class Analyzer:
             risk = min(risk, max(threshold, 0.7))
         if promo:
             notice = None
-            risk = max(threshold, min(risk, 0.6))
+            risk = min(risk, 0.3 * threshold)
             signals = [s for s in signals if s.weight <= 0 and s.id != "official_links"] + [promo]
             n_flags = 0
         if notice:
             # A company's own notice: alarming words ("suspended", "update your payment") are normal in these.
-            # One detail that can't be confirmed, such as a support number, makes it "be careful" at most.
-            risk = min(risk, (0.3 if notice.id == "official_notice" else 0.7) * threshold)
+            # A detail that can't be confirmed and that fakes also use makes it "be careful" at most.
+            risk = min(risk, {"official_notice": 0.3, "official_mostly": 0.5}.get(notice.id, 0.7) * threshold)
             signals = [s for s in signals if s.weight <= 0 and s.id != "official_links"] + [notice]
             n_flags = 0
         receipt = payment_receipt(mail, clean, links, signals, brands) if not notice and not promo else None
@@ -222,7 +223,7 @@ class Analyzer:
                 risk = max(risk, 0.7 * threshold)
         if any(lk.level == "danger" for lk in links):  # never "safe" with a dangerous link in it
             risk = max(risk, 0.7 * threshold)
-        level = "spam" if promo or advert else risk_level(risk, threshold)
+        level = "spam" if advert else risk_level(risk, threshold)
         is_spam = risk >= threshold
 
         red_flags = [s for s in signals if s.weight > 0]
@@ -236,9 +237,6 @@ class Analyzer:
             scam_type = {"id": "marketing", "label": "Promotional email",
                          "about": "Advertising from a sender we don't know. No serious warning signs, but check the seller before you pay."}
             notice_note = None
-        if promo:
-            scam_type = {"id": "marketing", "label": "Promotional email",
-                         "about": "Advertising from a real company. Maybe unwanted, but not a scam."}
 
         signals.sort(key=lambda s: (s.severity == "good", -s.weight))
         report = {
@@ -268,8 +266,14 @@ class Analyzer:
             report["official_notice"] = True
         if job_alert:
             report["job_alert"] = True
-        if promo or advert:
+        if advert:
             report["promotion"] = True  # shown in a milder colour than a scam
+        trusted = bool(notice or promo) or any(s.id in ("official_mostly", "official_partly") for s in signals)
+        domain = mail.from_domain if mail else ""
+        report["category"] = categorize(
+            mail, clean, level, promotion=bool(promo or advert), job_alert=job_alert,
+            company=sender_company(domain) if trusted or level == "safe" and domain not in FREE_MAIL else None,
+            warned=bool([s for s in signals if s.weight > 0]) or any(lk.level == "danger" for lk in links))
         if compact:
             report["reasons"] = [s.title for s in signals if s.weight > 0][:3]
             report["links"] = len(links)

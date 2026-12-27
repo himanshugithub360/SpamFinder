@@ -27,9 +27,8 @@ def test_genuine_payment_emails_are_safe(check, mail):
 @pytest.mark.parametrize("mail, advice", [
     (netflix(phone="Questions? Call 1-866-579-7172"), "phone number"),
     (sbi(numbers="1800 555 0142"), "phone number"),
-    (phonepe_invoice(), "PDF"),
     (razorpay(), "other businesses"),
-], ids=["other-number", "other-tollfree", "pdf-invoice", "razorpay"])
+], ids=["other-number", "other-tollfree", "razorpay"])
 def test_one_unconfirmed_detail_means_be_careful(check, mail, advice):
     report = check(mail)
     assert report["level"] == "caution" and not report["is_spam"]
@@ -83,7 +82,13 @@ def test_everyday_payment_emails_are_not_scams(check, name, mail):
     assert check(mail)["level"] == ("caution" if name in UNKNOWN else "safe")
 
 
-@pytest.mark.parametrize("mail", [small_shop(), stripe(), angel_one()], ids=["small-shop", "stripe", "angel-one"])
+@pytest.mark.parametrize("mail", [phonepe_invoice(), angel_one()], ids=["phonepe", "angel-one"])
+def test_an_official_email_with_a_pdf_is_safe_but_says_so(check, mail):
+    report = check(mail)
+    assert report["level"] == "safe" and "PDF" in report["advice"]["steps"][0]
+
+
+@pytest.mark.parametrize("mail", [small_shop(), stripe()], ids=["small-shop", "stripe"])
 def test_receipts_and_statements_with_a_pdf_are_not_scams(check, mail):
     assert check(mail)["level"] == "caution"
 

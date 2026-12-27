@@ -18,7 +18,7 @@ KNOWN_COMPANIES: dict[str, tuple[str, ...]] = {
     "Samsung": ("samsung.com",), "Dell": ("dell.com",), "HP": ("hp.com",), "Lenovo": ("lenovo.com",),
     "Grammarly": ("grammarly.com",), "Bitwarden": ("bitwarden.com",), "LastPass": ("lastpass.com",),
     "ElevenLabs": ("elevenlabs.io",), "Duolingo": ("duolingo.com",), "Coursera": ("coursera.org",),
-    "Udemy": ("udemy.com", "udemymail.com"),
+    "Udemy": ("udemy.com", "udemymail.com"), "Adobe": ("adobe.com",), "Snapchat": ("snapchat.com",),
     # job sites (see JOB_BOARDS)
     "Naukri": ("naukri.com", "ambitionbox.com"), "foundit": ("foundit.in",), "Indeed": ("indeed.com",),
     "Glassdoor": ("glassdoor.com", "glassdoor.co.in"), "Internshala": ("internshala.com",),
@@ -38,6 +38,13 @@ KNOWN_COMPANIES: dict[str, tuple[str, ...]] = {
     "Delhivery": ("delhivery.com",), "Blue Dart": ("bluedart.com",), "Ekart": ("ekartlogistics.com",),
     "DTDC": ("dtdc.com", "dtdc.in"), "XpressBees": ("xpressbees.com",), "Ecom Express": ("ecomexpress.in",),
     "Shiprocket": ("shiprocket.in",),
+    "Air India": ("airindia.com",), "SpiceJet": ("spicejet.com",), "Akasa Air": ("akasaair.com",), "redBus": ("redbus.in", "redbus.com"),
+    "ixigo": ("ixigo.com",), "Goibibo": ("goibibo.com",), "Cleartrip": ("cleartrip.com",), "EaseMyTrip": ("easemytrip.com",),
+    "BookMyShow": ("bookmyshow.com",), "Croma": ("croma.com",), "Reliance Digital": ("reliancedigital.in",),
+    "Tata CLiQ": ("tatacliq.com",), "Tata 1mg": ("1mg.com",), "PharmEasy": ("pharmeasy.in",), "Lenskart": ("lenskart.com",),
+    "FirstCry": ("firstcry.com",), "BSNL": ("bsnl.co.in",), "Policybazaar": ("policybazaar.com",),
+    "NSE": ("nseindia.com", "nse.co.in"), "BSE": ("bseindia.com",), "NSDL": ("nsdl.com", "nsdl.co.in"),
+    "SMART ODR": ("smartodr.in",), "RBI": ("rbi.org.in",),
     "NPCI": ("npci.org.in",), "LIC": ("licindia.in",), "CRED": ("cred.club",), "Groww": ("groww.in",),
     "Zerodha": ("zerodha.com",), "CDSL": ("cdslindia.co.in", "cdslindia.com"),
     # the last one is the file store that its own statements link to
@@ -73,6 +80,8 @@ RECEIPTS_FOR_OTHERS = {"Razorpay", "Stripe", "Cashfree", "PayU", "BillDesk", "Pa
 SUPPORT_NUMBERS = {
     "netflix": {"0008009191743"}, "sbi": {"18001234", "18002100", "1800112211", "18004253800"},
     "hdfc": {"18001600", "18002600"}, "icici": {"18001080"},
+    # printed in their genuine emails
+    "IRCTC": {"08044647999", "08035734999"}, "NSE": {"18002660050"},
 }
 
 
@@ -81,6 +90,9 @@ def known_company(host: str) -> str | None:
     for name, domains in KNOWN_COMPANIES.items():
         if any(host == d or host.endswith("." + d) for d in domains):
             return name
+    # Only government offices can register a name ending in .gov.in or .nic.in.
+    if host.endswith((".gov.in", ".nic.in")):
+        return "Government of India"
     # Only banks licensed in India can register a name ending in .bank.in (RBI circular, April 2025).
     if host.endswith(".bank.in"):
         return host.removesuffix(".bank.in").rsplit(".", 1)[-1].upper() + " Bank"

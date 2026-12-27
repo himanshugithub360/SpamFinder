@@ -340,6 +340,10 @@ function renderResult(r) {
   };
   requestAnimationFrame(step);
 
+  $("#category").className = `category ${r.level === "safe" ? "safe" : r.level === "caution" || r.promotion ? "caution" : "spam"}`;
+  $("#catLabel").textContent = r.category.label;
+  $("#catAbout").textContent = r.category.about;
+
   const type = $("#scamType");
   type.classList.toggle("hidden", !r.scam_type);
   if (r.scam_type) {
@@ -375,6 +379,7 @@ function renderResult(r) {
 // ------------------------------------------------------------ share + feedback
 function reportText(r) {
   const lines = [`SpamFinder check: ${r.level_label} (${Math.round(r.risk_score * 100)}% risk)`];
+  lines.push(`Category: ${r.category.label}`);
   if (r.scam_type) lines.push(`Type: ${r.scam_type.label}`);
   const flags = r.signals.filter((s) => s.weight > 0).slice(0, 4);
   if (flags.length) lines.push("Red flags:", ...flags.map((s) => `- ${s.title}`));
@@ -575,7 +580,7 @@ async function scanBatch() {
       return `<tr>
         <td><span class="tag ${tag}">${SHORT_LEVEL[r.level]}</span></td>
         <td class="num">${Math.round(r.risk_score * 100)}%</td>
-        <td class="type">${escapeHtml(r.scam_type?.label || "—")}</td>
+        <td class="type">${escapeHtml(r.scam_type?.label || r.category?.label || "—")}</td>
         <td class="msg" title="${escapeHtml([r.text, ...r.reasons].join("\n"))}">${escapeHtml(r.text)}</td>
       </tr>`;
     }).join("") + (order.length > shown.length
@@ -591,10 +596,10 @@ $("#downloadBtn").addEventListener("click", () => {
   if (!batchResults) return;
   const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const header = batchTable ? batchTable.header : ["message"];
-  const lines = [[...header, "result", "risk", "scam_type", "red_flags", "warning_words"].map(q).join(",")];
+  const lines = [[...header, "result", "risk", "category", "scam_type", "red_flags", "warning_words"].map(q).join(",")];
   batchResults.forEach((r, i) => {
     const base = batchTable ? batchTable.rows[i] : [r.text];
-    lines.push([...base, r.level_label, `${Math.round(r.risk_score * 100)}%`, r.scam_type?.label || "",
+    lines.push([...base, r.level_label, `${Math.round(r.risk_score * 100)}%`, r.category?.label || "", r.scam_type?.label || "",
       r.reasons.join("; "), r.spam_words.join(" ")].map(q).join(","));
   });
   const blob = new Blob([lines.join("\n")], { type: "text/csv" });

@@ -188,8 +188,10 @@
   function setFab(r) {
     const tone = r ? (r.promo && r.level === "spam" ? "caution" : r.level) : "";
     fab.className = `fab ${tone}`;
-    fabText.textContent = r ? `${r.level_label} · ${r.risk}%` : "Check this email";
-    fab.setAttribute("aria-label", r ? `SpamFinder: ${r.level_label}, ${r.risk}% risk. Open or close the details` : "Check this email with SpamFinder");
+    // "Looks safe · Tickets & travel", but a warning keeps its number: "Likely a scam · 98%".
+    const kind = r && r.category && !["scam", "spam", "suspicious"].includes(r.category.id) ? r.category.label : "";
+    fabText.textContent = r ? `${r.level_label} · ${kind || `${r.risk}%`}` : "Check this email";
+    fab.setAttribute("aria-label", r ? `SpamFinder: ${r.level_label}${kind ? `, ${kind}` : ""}, ${r.risk}% risk. Open or close the details` : "Check this email with SpamFinder");
   }
 
   function reset() {

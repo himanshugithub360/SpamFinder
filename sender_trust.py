@@ -84,6 +84,18 @@ _RECEIPT_TRAP = re.compile(
 _PDF_PASSWORD = re.compile(r"(?i)\bpassword\b[^\n]{0,60}\b(pan|date of birth|dob|ddmmyyyy|customer id)\b")
 _PAY_REQUEST = re.compile(r"(?i)\b(pay now|requests? (a )?payment|requested|payment link|due|overdue|kyc)\b")
 # "Write to help@elsewhere.example": the reader's own address in "emailed to you@gmail.com" doesn't count.
+# "Send us your Aadhaar number" asks for it. "Aadhaar authentication is mandatory to book" only mentions it.
+_ASKS_DETAILS = re.compile(
+    r"(?i)\b(send|share|repl(y|ies)|provide|submit|e-?mail|mail|forward|tell|give|fill|enter|text|whats ?app|call|upload|quote)\b[^.\n]{0,60}"
+    r"\b(date of birth|maiden name|social security|ssn|aadhaa?r|pan (card|number)|passport|(bank|card|account) (account )?(details|number)"
+    r"|routing number|sort code|iban|expiry date|national insurance)\b")
+# What a link outside the company would need to be tempting: money, an account problem or a deadline.
+_BAIT = re.compile(r"(?i)\b(refund\w*|claim|kyc|verif\w*|suspend\w*|block(ed)?|lock(ed)?|unlock|expir\w+|overdue|unpaid|penalt\w+|fine|prize|won"
+                   r"|winner|password|log ?in|sign ?in|update your|confirm your|urgent\w*|immediately|within \d+"
+                   r"|secur\w*|accounts?|devices?|pay|gift|free|offer\w*|deals?)\b")
+_CHARGE = re.compile(r"(?i)\b(payments?|charged?|invoice|purchase|receipt|subscription|renew\w*|debited|amount|paid|bill\w*|membership|plan)\b")
+# A partner's page on a shared site, linked in the company's genuine emails. Only the exact address counts.
+_PARTNER_PAGES = {"IRCTC": {"creditcard-rblbank.my.site.com"}}
 _WRITE_TO = re.compile(r"(?i)\b(write to|e-?mail us|mail us|contact( us)?|repl(y|ies) to|reach( us)?|send\w*( an?)? (e-?)?mail)\b[^.\n]{0,40}?"
                        r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
 _REPLY = re.compile(r"(?i)\b(repl(y|ies|ying)|respond|write back|get back to)\b")
@@ -145,7 +157,10 @@ def _promo_words(text: str) -> int:
 
 def _company(host: str) -> str | None:
     """The company a host belongs to: a key of BRANDS, or a name from known_companies.py."""
-    return next((b for b in BRANDS if is_official(host, b)), None) or known_company(host)
+    known = known_company(host)
+    if known == "Government of India":  # not "Income Tax", which also covers gov.in
+        return known
+    return next((b for b in BRANDS if is_official(host, b)), None) or known
 
 
 def _belongs(host: str, company: str) -> bool:
@@ -197,6 +212,21 @@ def _own_page(link: LinkReport, brand: str) -> bool:
         if not _belongs(m.group(1).rsplit("@", 1)[-1].split(":")[0].lower(), brand):
             return False
     return True
+
+
+def _other_company(link: LinkReport, brand: str) -> bool:
+    """True for a page of another known company, such as the bank behind IRCTC's credit card."""
+    host = (split_url(link.url if "://" in link.url else "https://" + link.url).hostname or "").lower()
+    if link.level == "safe" and host in _PARTNER_PAGES.get(brand, ()):
+        return True
+    other = _company(host)
+    if other is None or other in _CARRIES_STRANGERS_TEXT or other in _MEMBERS_WRITE or other in RECEIPTS_FOR_OTHERS:
+        return False
+    return other not in ("google", "microsoft") and _own_page(link, other)
+
+
+def _asks_for_details(text: str) -> bool:
+    return any(not _NEVER.search(text[max(0, m.start() - 30):m.start()]) for m in _ASKS_DETAILS.finditer(text))
 
 
 def _tracker(link: LinkReport, brand: str) -> bool:
@@ -334,7 +364,8 @@ def official_notice(mail: ParsedEmail | None, text: str, links: list[LinkReport]
                     signals: list[Signal]) -> tuple[Signal | None, str | None]:
     """(good signal, None) when the email is safe to treat as the company's own notice.
 
-    (an "official_partly" signal, advice) when only one everyday detail can't be confirmed: "be careful", not a scam.
+    (an "official_mostly" signal, advice) when it is safe too, but with one everyday detail to check, such as a PDF.
+    (an "official_partly" signal, advice) when a detail can't be confirmed that fakes also use: "be careful", not a scam.
     (None, reason) when the address is a known company's but something else stops that, and (None, None) otherwise.
     """
     domain = mail.from_domain if mail else ""
@@ -355,6 +386,10 @@ def official_notice(mail: ParsedEmail | None, text: str, links: list[LinkReport]
         for s in signals:  # only the password of the PDF, not a code or a card number
             if s.id in ("credentials", "personal_info") and all(re.search(r"(?i)password|\bpan\b", e) for e in s.evidence):
                 allowed.add(s.id)
+    if not _asks_for_details(text):
+        allowed.add("personal_info")
+    if links and all(_own_page(lk, brand) for lk in links) and not _call_request(text, brand):
+        allowed |= {"prize", "too_good"}  # a real shop's contest, with nowhere to go but the shop itself
     if any(s.weight > 0 and s.id not in allowed for s in signals):
         return None, None  # the warnings themselves say why
     name = brand_label(brand) if brand in BRANDS else brand
@@ -363,6 +398,7 @@ def official_notice(mail: ParsedEmail | None, text: str, links: list[LinkReport]
         return None, f"The address is {name}'s, but {why}. Check in {name}'s own app or website."
 
     unsure = []  # everyday details that a scammer could also use
+    careful = brand in RECEIPTS_FOR_OTHERS  # one of them is a real worry, so "be careful"
     if files - {"pdf"} or (not files and _FILE.search(text)):
         return blocked("the email has or mentions an attachment")
     if files:
@@ -371,6 +407,8 @@ def official_notice(mail: ParsedEmail | None, text: str, links: list[LinkReport]
     if call == "ask" or (call and (brand in RECEIPTS_FOR_OTHERS or _ALARM.search(text))):
         return blocked("it asks you to call a phone number")
     if call:
+        # A made-up charge, or a name that scammers often borrow, with a phone number: how phone scams start.
+        careful = careful or brand in BRANDS or bool(_CHARGE.search(text))
         unsure.append(f"We couldn't confirm the phone number. If you need help, use the number on {name}'s own website.")
     if _PAY_TO_UPI.search(text) or (not links and any(s.id == "payment" for s in signals)):
         return blocked("it asks you to send money")
@@ -408,14 +446,23 @@ def official_notice(mail: ParsedEmail | None, text: str, links: list[LinkReport]
         # A receipt links to the shop that was paid as well.
         shop = brand in RECEIPTS_FOR_OTHERS and lk.level == "safe" and lk.url.lower().startswith("https://") \
             and (split_url(lk.url).hostname or "").lower() not in _OPEN_HOSTS and not _RECEIPT_TRAP.search(text)
-        if not is_own and not shop and not _footer_icon(lk, shown) and not _gmail_map(lk, text):
+        if is_own or shop or _footer_icon(lk, shown) or _gmail_map(lk, text) or _other_company(lk, brand):
+            continue
+        host = (split_url(lk.url if "://" in lk.url else "https://" + lk.url).hostname or "").lower()
+        imitates = re.sub(r"\W", "", name.lower()) in re.sub(r"\W", "", host)
+        if lk.level == "safe" and _company(host) is None and not imitates and brand not in JOB_BOARDS \
+                and brand not in RECEIPTS_FOR_OTHERS and not _BAIT.search(text) and not _CHARGE.search(text) \
+                and not any(s.weight > 0 and s.id != "generic_greeting" for s in signals):
+            careful = True
+            unsure.insert(0, f"One link goes to {_where(lk)}, which isn't {name}'s own website. Open it only if you expected it.")
+        else:
             return blocked(f"it also points to {_where(lk)}, which could be anyone's page")
     if len(find_urls(text)) >= 25:  # find_urls stops there, so some were not checked
         return blocked("it has too many links to check them all")
     where = "it has no links" if not links else "its links go through a mailing service" if hidden else f"all links go to {name}'s own website" \
-        + ("" if all(own) else ", apart from social, app-store or map links")
+        + ("" if all(own) else ", apart from links to partners, social networks, app stores or maps")
     title = f"The address {'and links belong' if links else 'belongs'} to {name}"
     detail = f"Sent from {mail.from_address}, and {where}."
     if unsure:
-        return Signal("official_partly", title, detail, -0.2, "good", [mail.from_address]), unsure[0]
+        return Signal("official_partly" if careful else "official_mostly", title, detail, -0.2, "good", [mail.from_address]), unsure[0]
     return Signal("official_notice", title, detail, -0.4, "good", [mail.from_address]), None

@@ -44,6 +44,7 @@ function slim(r) {
     level_label: String(r.level_label || ""),
     risk: Math.round(Number(r.risk_score || 0) * 100),
     scam_type: r.scam_type ? { label: String(r.scam_type.label || ""), about: String(r.scam_type.about || "") } : null,
+    category: r.category ? { id: String(r.category.id || ""), label: String(r.category.label || ""), about: String(r.category.about || "") } : null,
     flags,
     advice: r.advice ? { summary: String(r.advice.summary || ""), steps: (r.advice.steps || []).slice(0, 4).map(String) } : null,
     links: (r.links || []).slice(0, 200).map((l) => ({

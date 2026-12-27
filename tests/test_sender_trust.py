@@ -297,10 +297,10 @@ FOOTER = ("<p>Prices won't include bag fees. Sign in to manage your tracked flig
 
 
 @pytest.mark.parametrize("more", ["", FOOTER])
-def test_company_advertising_is_spam_not_a_scam(flights, more):
+def test_company_advertising_is_safe_and_promotional(flights, more):
     r = flights(more=more)
-    assert r["level"] == "spam" and r["is_spam"] and r["risk_score"] < 0.75
-    assert r["scam_type"]["id"] == "marketing" and "not a scam" in r["advice"]["summary"]
+    assert r["level"] == "safe" and not r["is_spam"]
+    assert r["category"]["id"] == "promotional" and "not a scam" in r["advice"]["summary"]
     assert "scam" not in r["level_label"].lower() and not r["advice"]["report"]
 
 
@@ -332,7 +332,8 @@ UDEMY_LINK = "https://e2.udemymail.com/ls/click?upn=u001.TtzRjPf63yUg9yrAxgqE78W
 
 def test_udemy_sale_is_a_promotion(flights):
     r = flights(sender=UDEMY, link=UDEMY_LINK, body=XMAS)
-    assert r["level"] == "spam" and any(s["id"] == "company_promotion" for s in r["signals"])
+    assert r["level"] == "safe" and r["category"]["id"] == "promotional"
+    assert any(s["id"] == "company_promotion" for s in r["signals"])
 
 
 def test_a_members_message_through_udemy_is_never_vouched_for(alert):
@@ -359,9 +360,14 @@ def test_suspicious_adverts_are_not_softened(flights, change):
 
 
 @pytest.mark.parametrize("name,mail", [(n, as_email(*m)) for n, *m in ADVERTS], ids=[a[0] for a in ADVERTS])
-def test_many_kinds_of_adverts_are_spam_not_scams(scan, name, mail):
+def test_many_kinds_of_adverts_are_promotional_not_scams(scan, name, mail):
     r = scan(mail)
-    assert r["level"] == "spam" and r["promotion"] and r["scam_type"]["label"] == "Promotional email"
+    assert r["category"]["id"] == "promotional"
+    # A known company's advert is safe. One from a sender we don't know is spam.
+    if any(s["id"] == "company_promotion" for s in r["signals"]):
+        assert r["level"] == "safe" and r["scam_type"] is None
+    else:
+        assert r["level"] == "spam" and r["promotion"] and r["scam_type"]["label"] == "Promotional email"
 
 
 @pytest.mark.parametrize("name,mail", [(n, as_email(*m)) for n, *m in SCAMS], ids=[s[0] for s in SCAMS])
