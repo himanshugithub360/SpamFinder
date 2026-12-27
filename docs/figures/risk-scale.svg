@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 240" role="img" aria-labelledby="t d" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif">
+<title id="t">Risk levels</title>
+<desc id="d">0 to 30% looks safe, 30 to 50% be careful, 50 to 75% looks like spam, 75% and above likely a scam.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#e76624"/></marker></defs>
+<rect x="1" y="1" width="1098" height="238" rx="20" fill="#0d0d10" stroke="#34343c"/>
+<text x="36" y="50" font-size="24" fill="#f1f1f3" font-weight="700" text-anchor="start">What the risk score means</text>
+<text x="36" y="78" font-size="16" fill="#a6a6b0" font-weight="400" text-anchor="start">The limits at the normal strictness setting. The strictness slider moves them.</text>
+<rect x="37.0" y="112" width="306.4" height="18" rx="4" fill="#3ecf8e"/>
+<text x="38" y="164" font-size="18" fill="#f1f1f3" font-weight="700" text-anchor="start">Looks safe</text>
+<text x="38" y="188" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="start">No real warning signs</text>
+<text x="38" y="212" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="start">0–30%</text>
+<rect x="345.4" y="112" width="203.6" height="18" rx="4" fill="#f5b14c"/>
+<text x="346.4" y="164" font-size="18" fill="#f1f1f3" font-weight="700" text-anchor="start">Be careful</text>
+<text x="346.4" y="188" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="start">Something is odd</text>
+<text x="346.4" y="212" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="start">30–50%</text>
+<rect x="551.0" y="112" width="255.0" height="18" rx="4" fill="#ff8a5c"/>
+<text x="552.0" y="164" font-size="18" fill="#f1f1f3" font-weight="700" text-anchor="start">Looks like spam</text>
+<text x="552.0" y="188" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="start">Unwanted or suspicious</text>
+<text x="552.0" y="212" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="start">50–75%</text>
+<rect x="808.0" y="112" width="255.0" height="18" rx="4" fill="#ff6159"/>
+<text x="809.0" y="164" font-size="18" fill="#f1f1f3" font-weight="700" text-anchor="start">Likely a scam</text>
+<text x="809.0" y="188" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="start">Don&#x27;t click, reply or pay</text>
+<text x="809.0" y="212" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="start">75–100%</text>
+</svg>

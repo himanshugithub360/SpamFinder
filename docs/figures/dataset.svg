@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 356" role="img" aria-labelledby="t d" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif">
+<title id="t">Training and test data</title>
+<desc id="d">Classic SMS: 5169 messages, 653 spam; Modern messages: 3369 messages, 1699 spam; Real-world texts: 6479 messages, 3000 spam</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#e76624"/></marker></defs>
+<rect x="1" y="1" width="1098" height="354" rx="20" fill="#0d0d10" stroke="#34343c"/>
+<text x="36" y="50" font-size="24" fill="#f1f1f3" font-weight="700" text-anchor="start">The messages behind it</text>
+<text x="36" y="78" font-size="16" fill="#a6a6b0" font-weight="400" text-anchor="start">15,017 in total. 1,501 were kept aside for testing; the rest were for training.</text>
+<rect x="330.0" y="100" width="14.0" height="14" rx="4" fill="#00a888"/>
+<text x="352" y="112" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="start">Genuine</text>
+<rect x="440.0" y="100" width="14.0" height="14" rx="4" fill="#e76624"/>
+<text x="462" y="112" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="start">Spam or scam</text>
+<text x="36" y="154" font-size="17" fill="#f1f1f3" font-weight="700" text-anchor="start">Classic SMS</text>
+<text x="36" y="175" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="start">SMS Spam Collection</text>
+<rect x="330.0" y="138" width="445.1" height="30" rx="4" fill="#00a888"/>
+<rect x="777.1" y="138" width="63.5" height="30" rx="4" fill="#e76624"/>
+<text x="340" y="158" font-size="14" fill="#04110e" font-weight="700" text-anchor="start">4,516</text>
+<text x="786.0935329526161" y="158" font-size="14" fill="#1a0a03" font-weight="700" text-anchor="start">653</text>
+<text x="854.6" y="159" font-size="16" fill="#f1f1f3" font-weight="700" text-anchor="start">5,169</text>
+<text x="36" y="222" font-size="17" fill="#f1f1f3" font-weight="700" text-anchor="start">Modern messages</text>
+<text x="36" y="243" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="start">Written for this project, 7 languages</text>
+<rect x="330.0" y="206" width="164.0" height="30" rx="4" fill="#00a888"/>
+<rect x="496.0" y="206" width="166.8" height="30" rx="4" fill="#e76624"/>
+<text x="340" y="226" font-size="14" fill="#04110e" font-weight="700" text-anchor="start">1,670</text>
+<text x="504.96372897052015" y="226" font-size="14" fill="#1a0a03" font-weight="700" text-anchor="start">1,699</text>
+<text x="676.8" y="227" font-size="16" fill="#f1f1f3" font-weight="700" text-anchor="start">3,369</text>
+<text x="36" y="290" font-size="17" fill="#f1f1f3" font-weight="700" text-anchor="start">Real-world texts</text>
+<text x="36" y="311" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="start">Reported scams and everyday texts</text>
+<rect x="330.0" y="274" width="342.7" height="30" rx="4" fill="#00a888"/>
+<rect x="674.7" y="274" width="295.3" height="30" rx="4" fill="#e76624"/>
+<text x="340" y="294" font-size="14" fill="#04110e" font-weight="700" text-anchor="start">3,479</text>
+<text x="683.6579719092452" y="294" font-size="14" fill="#1a0a03" font-weight="700" text-anchor="start">3,000</text>
+<text x="984.0" y="295" font-size="16" fill="#f1f1f3" font-weight="700" text-anchor="start">6,479</text>
+</svg>

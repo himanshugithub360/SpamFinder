@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 412" role="img" aria-labelledby="t d" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif">
+<title id="t">Test results</title>
+<desc id="d">Accuracy 97.5%, precision 94.3%, recall 96.6%, F1 95.4%. 1066 genuine right, 24 false alarms, 14 missed, 397 caught.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#e76624"/></marker></defs>
+<rect x="1" y="1" width="1098" height="410" rx="20" fill="#0d0d10" stroke="#34343c"/>
+<text x="36" y="50" font-size="24" fill="#f1f1f3" font-weight="700" text-anchor="start">Results on messages it had never seen</text>
+<text x="36" y="78" font-size="16" fill="#a6a6b0" font-weight="400" text-anchor="start">1,501 test messages: 1,090 genuine and 411 spam or scam</text>
+<rect x="36" y="106" width="250" height="134" rx="14" fill="#17171b" stroke="#34343c"/>
+<text x="56" y="140" font-size="16" fill="#a6a6b0" font-weight="600" text-anchor="start">Accuracy</text>
+<text x="56" y="188" font-size="42" fill="#f1f1f3" font-weight="700" text-anchor="start">97.5%</text>
+<text x="56" y="218" font-size="13.5" fill="#a6a6b0" font-weight="400" text-anchor="start">of all verdicts are right</text>
+<rect x="298" y="106" width="250" height="134" rx="14" fill="#17171b" stroke="#34343c"/>
+<text x="318" y="140" font-size="16" fill="#a6a6b0" font-weight="600" text-anchor="start">Precision</text>
+<text x="318" y="188" font-size="42" fill="#f1f1f3" font-weight="700" text-anchor="start">94.3%</text>
+<text x="318" y="218" font-size="13.5" fill="#a6a6b0" font-weight="400" text-anchor="start">of flagged messages are really spam</text>
+<rect x="36" y="252" width="250" height="134" rx="14" fill="#17171b" stroke="#34343c"/>
+<text x="56" y="286" font-size="16" fill="#a6a6b0" font-weight="600" text-anchor="start">Recall</text>
+<text x="56" y="334" font-size="42" fill="#f1f1f3" font-weight="700" text-anchor="start">96.6%</text>
+<text x="56" y="364" font-size="13.5" fill="#a6a6b0" font-weight="400" text-anchor="start">of spam and scams are caught</text>
+<rect x="298" y="252" width="250" height="134" rx="14" fill="#17171b" stroke="#34343c"/>
+<text x="318" y="286" font-size="16" fill="#a6a6b0" font-weight="600" text-anchor="start">F1 score</text>
+<text x="318" y="334" font-size="42" fill="#f1f1f3" font-weight="700" text-anchor="start">95.4%</text>
+<text x="318" y="364" font-size="13.5" fill="#a6a6b0" font-weight="400" text-anchor="start">balance of precision and recall</text>
+<text x="794.0" y="122" font-size="15" fill="#a6a6b0" font-weight="600" text-anchor="middle">Called genuine</text>
+<text x="976.0" y="122" font-size="15" fill="#a6a6b0" font-weight="600" text-anchor="middle">Called spam</text>
+<text x="694" y="189" font-size="15" fill="#a6a6b0" font-weight="600" text-anchor="end">Really</text>
+<text x="694" y="209" font-size="15" fill="#a6a6b0" font-weight="600" text-anchor="end">genuine</text>
+<text x="694" y="314" font-size="15" fill="#a6a6b0" font-weight="600" text-anchor="end">Really</text>
+<text x="694" y="334" font-size="15" fill="#a6a6b0" font-weight="600" text-anchor="end">spam</text>
+<rect x="706" y="134" width="176" height="119" rx="12" fill="#0f2c26" stroke="#00a888"/>
+<text x="794.0" y="194" font-size="34" fill="#f1f1f3" font-weight="700" text-anchor="middle">1,066</text>
+<text x="794.0" y="222" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="middle">right</text>
+<rect x="888" y="134" width="176" height="119" rx="12" fill="#33180f" stroke="#e76624"/>
+<text x="976.0" y="194" font-size="34" fill="#f1f1f3" font-weight="700" text-anchor="middle">24</text>
+<text x="976.0" y="222" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="middle">false alarms</text>
+<rect x="706" y="259" width="176" height="119" rx="12" fill="#33180f" stroke="#e76624"/>
+<text x="794.0" y="319" font-size="34" fill="#f1f1f3" font-weight="700" text-anchor="middle">14</text>
+<text x="794.0" y="347" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="middle">missed</text>
+<rect x="888" y="259" width="176" height="119" rx="12" fill="#0f2c26" stroke="#00a888"/>
+<text x="976.0" y="319" font-size="34" fill="#f1f1f3" font-weight="700" text-anchor="middle">397</text>
+<text x="976.0" y="347" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="middle">caught</text>
+</svg>

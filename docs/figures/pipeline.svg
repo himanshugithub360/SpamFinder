@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 468" role="img" aria-labelledby="t d" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif">
+<title id="t">How SpamFinder checks a message</title>
+<desc id="d">The message is cleaned up, scored by three models and by rule checks, combined into one risk score, and explained in a report.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#e76624"/></marker></defs>
+<rect x="1" y="1" width="1098" height="466" rx="20" fill="#0d0d10" stroke="#34343c"/>
+<text x="36" y="50" font-size="24" fill="#f1f1f3" font-weight="700" text-anchor="start">From message to verdict</text>
+<text x="36" y="78" font-size="16" fill="#a6a6b0" font-weight="400" text-anchor="start">Every message takes the same path. Nothing is stored on the way.</text>
+<rect x="36" y="178" width="162" height="190" rx="14" fill="#17171b" stroke="#34343c"/>
+<text x="54" y="208" font-size="13" fill="#e76624" font-weight="700" text-anchor="start">1  INPUT</text>
+<text x="54" y="233" font-size="18" fill="#f1f1f3" font-weight="700" text-anchor="start">Your message</text>
+<text x="54" y="262" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">Text or SMS</text>
+<text x="54" y="286" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">Full email (.eml)</text>
+<text x="54" y="310" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">Screenshot</text>
+<text x="54" y="334" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">An open email</text>
+<rect x="238" y="178" width="176" height="190" rx="14" fill="#17171b" stroke="#34343c"/>
+<text x="256" y="208" font-size="13" fill="#e76624" font-weight="700" text-anchor="start">2  CLEAN UP</text>
+<text x="256" y="233" font-size="18" fill="#f1f1f3" font-weight="700" text-anchor="start">Undo tricks</text>
+<text x="256" y="262" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">FR33 → FREE</text>
+<text x="256" y="286" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">Hidden letters</text>
+<text x="256" y="310" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">Look-alike letters</text>
+<text x="256" y="334" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">Unwrap links</text>
+<rect x="454" y="108" width="212" height="152" rx="14" fill="#17171b" stroke="#34343c"/>
+<text x="472" y="138" font-size="13" fill="#e76624" font-weight="700" text-anchor="start">3A  LEARNED</text>
+<text x="472" y="163" font-size="18" fill="#f1f1f3" font-weight="700" text-anchor="start">Three AI models</text>
+<text x="472" y="192" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">Word patterns</text>
+<text x="472" y="216" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">Language transformer</text>
+<text x="472" y="240" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">Extra Trees</text>
+<rect x="454" y="286" width="212" height="152" rx="14" fill="#17171b" stroke="#34343c"/>
+<text x="472" y="316" font-size="13" fill="#e76624" font-weight="700" text-anchor="start">3B  CHECKED</text>
+<text x="472" y="341" font-size="18" fill="#f1f1f3" font-weight="700" text-anchor="start">Rules and facts</text>
+<text x="472" y="370" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">Every link</text>
+<text x="472" y="394" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">Sender, attachments</text>
+<text x="472" y="418" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">Known scam tactics</text>
+<rect x="706" y="178" width="164" height="190" rx="14" fill="#17171b" stroke="#34343c"/>
+<text x="724" y="208" font-size="13" fill="#e76624" font-weight="700" text-anchor="start">4  WEIGH</text>
+<text x="724" y="233" font-size="18" fill="#f1f1f3" font-weight="700" text-anchor="start">One risk score</text>
+<text x="724" y="262" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">A combiner weighs</text>
+<text x="724" y="286" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">both sides, then</text>
+<text x="724" y="310" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">checks for a known</text>
+<text x="724" y="334" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">official sender</text>
+<rect x="910" y="178" width="154" height="190" rx="14" fill="#17171b" stroke="#34343c"/>
+<text x="928" y="208" font-size="13" fill="#e76624" font-weight="700" text-anchor="start">5  EXPLAIN</text>
+<text x="928" y="233" font-size="18" fill="#f1f1f3" font-weight="700" text-anchor="start">Your report</text>
+<text x="928" y="262" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">Risk level</text>
+<text x="928" y="286" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">Category</text>
+<text x="928" y="310" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">Reasons</text>
+<text x="928" y="334" font-size="15" fill="#a6a6b0" font-weight="400" text-anchor="start">What to do</text>
+<path d="M198 273H234" fill="none" stroke="#e76624" stroke-width="2" marker-end="url(#a)"/>
+<path d="M414 273H434V184H450" fill="none" stroke="#e76624" stroke-width="2" marker-end="url(#a)"/>
+<path d="M414 273H434V362H450" fill="none" stroke="#e76624" stroke-width="2" marker-end="url(#a)"/>
+<path d="M666 184H686V262H702" fill="none" stroke="#e76624" stroke-width="2" marker-end="url(#a)"/>
+<path d="M666 362H686V284H702" fill="none" stroke="#e76624" stroke-width="2" marker-end="url(#a)"/>
+<path d="M870 273H906" fill="none" stroke="#e76624" stroke-width="2" marker-end="url(#a)"/>
+</svg>

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 474" role="img" aria-labelledby="t d" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif">
+<title id="t">Real scam reports caught, by type</title>
+<desc id="d">Fake bank messages: 76% before, 93% now; Fake government: 70% before, 90% now; Telecom / SIM: 70% before, 87% now; Fake delivery: 62% before, 84% now; &quot;Hi Mum / Dad&quot;: 61% before, 84% now; &quot;Wrong number&quot; openers: 9% before, 25% now</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#e76624"/></marker></defs>
+<rect x="1" y="1" width="1098" height="472" rx="20" fill="#0d0d10" stroke="#34343c"/>
+<text x="36" y="50" font-size="24" fill="#f1f1f3" font-weight="700" text-anchor="start">Real scam reports caught, by type</text>
+<text x="36" y="78" font-size="16" fill="#a6a6b0" font-weight="400" text-anchor="start">Scam texts reported by real people, 150 to 1,133 per type. None were used in training.</text>
+<circle cx="276" cy="110" r="6" fill="#7d7d88"/>
+<text x="290" y="115" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="start">Before real-world training</text>
+<circle cx="496" cy="110" r="6" fill="#e76624"/>
+<text x="510" y="115" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="start">Now</text>
+<path d="M270.0 136V426" stroke="#34343c"/>
+<text x="270.0" y="448" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="middle">0%</text>
+<path d="M460.0 136V426" stroke="#34343c"/>
+<text x="460.0" y="448" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="middle">25%</text>
+<path d="M650.0 136V426" stroke="#34343c"/>
+<text x="650.0" y="448" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="middle">50%</text>
+<path d="M840.0 136V426" stroke="#34343c"/>
+<text x="840.0" y="448" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="middle">75%</text>
+<path d="M1030.0 136V426" stroke="#34343c"/>
+<text x="1030.0" y="448" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="middle">100%</text>
+<text x="252" y="171" font-size="16" fill="#f1f1f3" font-weight="500" text-anchor="end">Fake bank messages</text>
+<path d="M850.6 166H980.4" stroke="#e76624" stroke-width="2" opacity=".55"/>
+<circle cx="850.6" cy="166" r="7" fill="#7d7d88" stroke="#0d0d10" stroke-width="2"/>
+<circle cx="980.4" cy="166" r="8" fill="#e76624" stroke="#0d0d10" stroke-width="2"/>
+<text x="836.6" y="171" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="end">76%</text>
+<text x="995.4" y="171" font-size="15" fill="#f1f1f3" font-weight="700" text-anchor="start">93%</text>
+<text x="252" y="219" font-size="16" fill="#f1f1f3" font-weight="500" text-anchor="end">Fake government</text>
+<path d="M803.5 214H957.3" stroke="#e76624" stroke-width="2" opacity=".55"/>
+<circle cx="803.5" cy="214" r="7" fill="#7d7d88" stroke="#0d0d10" stroke-width="2"/>
+<circle cx="957.3" cy="214" r="8" fill="#e76624" stroke="#0d0d10" stroke-width="2"/>
+<text x="789.5" y="219" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="end">70%</text>
+<text x="972.3" y="219" font-size="15" fill="#f1f1f3" font-weight="700" text-anchor="start">90%</text>
+<text x="252" y="267" font-size="16" fill="#f1f1f3" font-weight="500" text-anchor="end">Telecom / SIM</text>
+<path d="M798.2 262H933.0" stroke="#e76624" stroke-width="2" opacity=".55"/>
+<circle cx="798.2" cy="262" r="7" fill="#7d7d88" stroke="#0d0d10" stroke-width="2"/>
+<circle cx="933.0" cy="262" r="8" fill="#e76624" stroke="#0d0d10" stroke-width="2"/>
+<text x="784.2" y="267" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="end">70%</text>
+<text x="948.0" y="267" font-size="15" fill="#f1f1f3" font-weight="700" text-anchor="start">87%</text>
+<text x="252" y="315" font-size="16" fill="#f1f1f3" font-weight="500" text-anchor="end">Fake delivery</text>
+<path d="M738.2 310H911.3" stroke="#e76624" stroke-width="2" opacity=".55"/>
+<circle cx="738.2" cy="310" r="7" fill="#7d7d88" stroke="#0d0d10" stroke-width="2"/>
+<circle cx="911.3" cy="310" r="8" fill="#e76624" stroke="#0d0d10" stroke-width="2"/>
+<text x="724.2" y="315" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="end">62%</text>
+<text x="926.3" y="315" font-size="15" fill="#f1f1f3" font-weight="700" text-anchor="start">84%</text>
+<text x="252" y="363" font-size="16" fill="#f1f1f3" font-weight="500" text-anchor="end">&quot;Hi Mum / Dad&quot;</text>
+<path d="M735.1 358H910.0" stroke="#e76624" stroke-width="2" opacity=".55"/>
+<circle cx="735.1" cy="358" r="7" fill="#7d7d88" stroke="#0d0d10" stroke-width="2"/>
+<circle cx="910.0" cy="358" r="8" fill="#e76624" stroke="#0d0d10" stroke-width="2"/>
+<text x="721.1" y="363" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="end">61%</text>
+<text x="925.0" y="363" font-size="15" fill="#f1f1f3" font-weight="700" text-anchor="start">84%</text>
+<text x="252" y="411" font-size="16" fill="#f1f1f3" font-weight="500" text-anchor="end">&quot;Wrong number&quot; openers</text>
+<path d="M336.1 406H462.5" stroke="#e76624" stroke-width="2" opacity=".55"/>
+<circle cx="336.1" cy="406" r="7" fill="#7d7d88" stroke="#0d0d10" stroke-width="2"/>
+<circle cx="462.5" cy="406" r="8" fill="#e76624" stroke="#0d0d10" stroke-width="2"/>
+<text x="322.1" y="411" font-size="14" fill="#a6a6b0" font-weight="400" text-anchor="end">9%</text>
+<text x="477.5" y="411" font-size="15" fill="#f1f1f3" font-weight="700" text-anchor="start">25%</text>
+</svg>
