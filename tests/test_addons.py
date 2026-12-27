@@ -136,3 +136,14 @@ def test_panels_show_job_alerts_and_never_cut_risky_links():
     for path in (EXT / "background.js", ROOT / "web" / "outlook" / "taskpane.js"):
         src = path.read_text(encoding="utf-8")
         assert "r.job_alert" in src and "domain:" in src and "slice(0, 5)" not in src
+
+
+def test_automatic_checks_can_be_turned_off_and_are_disclosed():
+    content = (EXT / "content.js").read_text(encoding="utf-8")
+    assert "!auto ||" in content and "ownMail()" in content
+    for name in ("content.js", "popup.js"):
+        assert "autoCheck: true" in (EXT / name).read_text(encoding="utf-8")
+    for name in ("content.js", "popup.html", "README.md"):
+        src = (EXT / name).read_text(encoding="utf-8")
+        assert "Check emails automatically" in src
+    assert "never reads a page or an email on its own" not in (EXT / "README.md").read_text(encoding="utf-8")

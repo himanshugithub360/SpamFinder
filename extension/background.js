@@ -1,5 +1,6 @@
 // SpamFinder service worker: the only part of the extension that talks to the network.
-// It sends a message to the SpamFinder API only when the person asks for a check.
+// It sends a message to the SpamFinder API when the person asks for a check, or opens an email in Gmail or Outlook
+// while "Check emails automatically" is on.
 
 const API = "https://spamfinder-jeko.onrender.com";
 const MAX_TEXT = 20000;

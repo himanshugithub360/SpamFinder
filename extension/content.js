@@ -1,4 +1,5 @@
-// Gmail + Outlook web: a "Check this email" button. Nothing is read or sent until it's clicked.
+// Gmail + Outlook web: checks the open email automatically (can be turned off) or with a button.
+// With automatic checks off, nothing is sent until the button is clicked.
 (() => {
   if (window.top !== window || document.getElementById("spamfinder-host")) return;
   const { CSS, LOGO, el, state, result, buildEmail } = globalThis.SFRender;
@@ -96,6 +97,10 @@
   function currentMessage() {
     const sel = String(window.getSelection() || "").trim();
     if (sel.length > 20) return { text: sel, what: "the text you selected" };
+    return emailMessage();
+  }
+
+  function emailMessage() {
     const mail = isGmail ? readGmail() : readOutlook();
     if (!mail) return null;
     const clean = (s) => String(s || "").replace(/[\r\n]+/g, " ").trim();
@@ -118,6 +123,11 @@
     .fab:hover { transform: translateY(-1px); box-shadow: 0 14px 40px -10px rgba(255,106,31,.9), 0 2px 8px rgba(0,0,0,.4); }
     .fab .sf-logo { width:22px; height:22px; border-radius:999px; }
     .fab .sf-logo svg { width:12px; height:12px; }
+    .fab.danger { border-color:#ff6159; background:#3a0f0d; color:#ffb4ae; }
+    .fab.spam { border-color:rgba(255,97,89,.6); color:#ffb4ae; }
+    .fab.caution { border-color:rgba(245,177,76,.6); color:#f8d39a; }
+    .fab.safe { border-color:rgba(62,207,142,.6); color:#9de8c4; }
+    .auto { position:relative; margin-top:12px; }
     .wrap { display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
     .panel { width:360px; max-height:min(620px, calc(100vh - 100px)); overflow:auto; padding:16px; border-radius:16px;
       background: radial-gradient(360px 180px at 50% -40px, rgba(255,106,31,.16), transparent 70%), #050506;
@@ -147,48 +157,75 @@
   const hide = el("button", "hide", "Hide button on this page");
   hide.type = "button";
   note.append(hide);
-  panel.append(head, body, note);
+  body.setAttribute("aria-live", "polite");
+  const autoRow = el("label", "sf-toggle auto");
+  const autoBox = el("input");
+  autoBox.type = "checkbox";
+  const autoText = el("span");
+  autoText.append(el("b", "", "Check emails automatically"), el("small", "", "Each email you open is sent to SpamFinder to be checked."));
+  autoRow.append(autoBox, el("span", "sf-switch"), autoText);
+  panel.append(head, body, autoRow, note);
 
   const fab = el("button", "fab");
   fab.type = "button";
   fab.setAttribute("aria-label", "Check this email with SpamFinder");
   const fabLogo = el("span", "sf-logo");
   fabLogo.innerHTML = LOGO;
-  fab.append(fabLogo, el("span", "", "Check this email"));
+  const fabText = el("span", "", "Check this email");
+  fab.append(fabLogo, fabText);
   wrap.append(panel, fab);
   root.append(style, wrap);
   document.documentElement.append(host);
 
+  // ------------------------------------------------------------------ checking
+  const alive = () => Boolean(chrome.runtime && chrome.runtime.id); // false once the extension is reloaded
+  const answers = new Map(); // email -> result, kept in memory only, so going back to an email doesn't send it again
+  let auto = false; // set from the saved setting below; on unless the person turned it off
+  let current = null; // the email on screen
+  let page = 0; // changes with the email, so an old answer is never shown for a new one
   let busy = false;
-  let page = 0; // changes when another email is opened, so an old result is never shown for it
-  let lastUrl = location.href;
-  setInterval(() => {
-    if (location.href === lastUrl) return;
-    lastUrl = location.href;
+
+  function setFab(r) {
+    const tone = r ? (r.promo && r.level === "spam" ? "caution" : r.level) : "";
+    fab.className = `fab ${tone}`;
+    fabText.textContent = r ? `${r.level_label} · ${r.risk}%` : "Check this email";
+    fab.setAttribute("aria-label", r ? `SpamFinder: ${r.level_label}, ${r.risk}% risk. Open or close the details` : "Check this email with SpamFinder");
+  }
+
+  function reset() {
     page += 1;
     busy = false;
     panel.hidden = true;
     body.replaceChildren();
-  }, 500);
-  async function run() {
-    panel.hidden = false;
-    if (busy) return;
-    const msg = currentMessage();
-    if (!msg) {
-      body.replaceChildren(state("error", "Open an email first, or select the text you want to check."));
-      close.focus();
-      return;
-    }
+    setFab(null);
+  }
+
+  function showAnswer(r) {
+    body.replaceChildren(result(r));
+    setFab(r);
+  }
+
+  async function check(msg, key) {
     busy = true;
     const mine = page;
     const show = (node) => { if (mine === page) body.replaceChildren(node); };
     body.replaceChildren(state("working", `Checking ${msg.what}…`));
-    close.focus();
     const slow = setTimeout(() => show(
       state("working", "Waking up the checker. The first check after a quiet spell can take up to a minute.")), 6000);
     try {
       const res = await chrome.runtime.sendMessage({ type: "analyze", text: msg.text });
-      show(res && res.ok ? result(res.result) : state("error", (res && res.error) || "Something went wrong."));
+      if (res && res.ok) {
+        if (key) {
+          answers.set(key, res.result);
+          if (answers.size > 50) answers.delete(answers.keys().next().value);
+        }
+        if (mine === page) {
+          body.replaceChildren(result(res.result));
+          setFab(key ? res.result : null);
+        }
+      } else {
+        show(state("error", (res && res.error) || "Something went wrong."));
+      }
     } catch {
       show(state("error", "SpamFinder was updated. Reload this page and try again."));
     } finally {
@@ -197,9 +234,82 @@
     }
   }
 
-  fab.addEventListener("click", run);
+  // The button: check now, or open and close the answer that is already there.
+  function clicked() {
+    const selected = String(window.getSelection() || "").trim().length > 20;
+    if (!selected && !panel.hidden && !busy) {
+      panel.hidden = true;
+      return;
+    }
+    panel.hidden = false;
+    close.focus();
+    if (busy) return;
+    if (!selected && current && answers.has(current)) {
+      showAnswer(answers.get(current));
+      return;
+    }
+    const msg = currentMessage();
+    if (!msg) {
+      body.replaceChildren(state("error", "Open an email first, or select the text you want to check."));
+      return;
+    }
+    check(msg, selected ? null : current);
+  }
+
+  // ------------------------------------------------------------------ automatic checks
+  // Which email is open, and how much of it has loaded so far.
+  function openEmail() {
+    const mail = isGmail ? readGmail() : readOutlook();
+    const text = mail ? (mail.body.textContent || "").trim() : "";
+    if (!text) return null;
+    const id = mail.body.closest("[data-legacy-message-id], [data-message-id]");
+    const key = id ? id.getAttribute("data-legacy-message-id") || id.getAttribute("data-message-id")
+      : [mail.fromAddr, mail.subject, text.slice(0, 300)].join("|");
+    return { key, loaded: `${key}|${mail.fromAddr}|${text.length}|${(mail.files || []).length}` };
+  }
+
+  // Emails the person wrote themselves are never checked automatically.
+  const ownMail = () => /[#/](sent|drafts?|scheduled|outbox|sentitems)([/?]|$)/i.test(location.pathname + location.hash);
+
+  let lastLoaded = "";
+  let gone = 0;
+  let handled = null; // the email already checked (or closed), so it isn't opened again and again
+  function tick() {
+    if (!alive()) { clearInterval(timer); return; }
+    if (document.hidden) return;
+    const mail = openEmail();
+    if (!mail) {
+      gone += 1;
+      lastLoaded = "";
+      if (gone === 2 && current) { current = null; handled = null; reset(); }
+      return;
+    }
+    gone = 0;
+    if (mail.key !== current) { current = mail.key; handled = null; reset(); }
+    const ready = mail.loaded === lastLoaded; // unchanged since the last look: finished loading
+    lastLoaded = mail.loaded;
+    if (!ready || !auto || busy || handled === current || ownMail()) return;
+    handled = current;
+    panel.hidden = false; // the keyboard focus stays in the mail app
+    if (answers.has(current)) showAnswer(answers.get(current));
+    else check(emailMessage(), current);
+  }
+  const timer = setInterval(tick, 600);
+
+  chrome.storage.sync.get({ autoCheck: true }).then((s) => { auto = autoBox.checked = s.autoCheck !== false; });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== "sync") return;
+    if (changes.autoCheck) auto = autoBox.checked = changes.autoCheck.newValue !== false;
+    if (changes.onlineCheck) answers.clear(); // the answers would now be different
+  });
+  autoBox.addEventListener("change", () => {
+    auto = autoBox.checked;
+    chrome.storage.sync.set({ autoCheck: auto });
+  });
+
+  fab.addEventListener("click", clicked);
   close.addEventListener("click", () => { panel.hidden = true; fab.focus(); });
-  hide.addEventListener("click", () => host.remove());
+  hide.addEventListener("click", () => { clearInterval(timer); host.remove(); });
   root.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !panel.hidden) { panel.hidden = true; fab.focus(); }
   });

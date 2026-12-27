@@ -8,10 +8,15 @@ const text = $("text");
 const out = $("out");
 const btn = $("check");
 const online = $("online");
+const auto = $("auto");
 
 $("logo").innerHTML = LOGO; // constant markup from render.js, not server data
 
-chrome.storage.sync.get({ onlineCheck: false }).then(({ onlineCheck }) => (online.checked = onlineCheck === true));
+chrome.storage.sync.get({ onlineCheck: false, autoCheck: true }).then(({ onlineCheck, autoCheck }) => {
+  online.checked = onlineCheck === true;
+  auto.checked = autoCheck !== false;
+});
+auto.addEventListener("change", () => chrome.storage.sync.set({ autoCheck: auto.checked }));
 online.addEventListener("change", () => chrome.storage.sync.set({ onlineCheck: online.checked }));
 
 async function check() {

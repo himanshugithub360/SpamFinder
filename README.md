@@ -16,7 +16,7 @@ modern web app, a REST API, a Streamlit app and a command-line tool.
 ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-3D-000000?logo=threedotjs&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-270%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-271%20passing-brightgreen)
 ![Accuracy](https://img.shields.io/badge/accuracy-97.5%25-success)
 ![Languages](https://img.shields.io/badge/languages-7-blueviolet)
 
@@ -133,7 +133,7 @@ The project covers the full workflow, from data to product:
 | 🕘 | **Recent checks** | Stored only in your own browser |
 | 🌌 | **3D scanner** | An animated Three.js core that reacts to the result |
 | 🌐 | **Live link check (optional)** | Turn on *Also check links online* to look links up in live phishing lists (OpenPhish, plus Google Safe Browsing and PhishTank when keys are set). Off by default |
-| 🧩 | **Browser extension** | Check a message from the toolbar, by right-clicking selected text, or with one click on the email you have open in Gmail or Outlook (Chrome, Edge, Brave) |
+| 🧩 | **Browser extension** | Check a message from the toolbar, by right-clicking selected text, or automatically on every email you open in Gmail or Outlook (Chrome, Edge, Brave; can be turned off) |
 | 📬 | **Gmail and Outlook add-ons** | A SpamFinder panel inside Gmail (web and mobile) and Outlook (web, desktop and mobile) |
 | 🔒 | **Private** | Messages are checked and forgotten; nothing is stored unless you send feedback |
 
@@ -144,7 +144,7 @@ The project covers the full workflow, from data to product:
 | 🔌 | **REST API** | `/api/analyze` (full report, `online_check` for live link lists), `/api/batch`, `/api/feedback`, `/api/predict` (model only), `/api/metrics`, `/api/reputation`; docs at `/docs` |
 | 💻 | **CLI** | `python predict.py "message"` or `--email file.eml`, with readable or JSON output |
 | 🔁 | **Reproducible training** | `python train.py [--feedback feedback/feedback.jsonl]` retrains, compares and evaluates the full system |
-| 🧪 | **Tests** | 270 `pytest` tests: normalization, links, look-alikes, languages, email parsing, scam types, API |
+| 🧪 | **Tests** | 271 `pytest` tests: normalization, links, look-alikes, languages, email parsing, scam types, API |
 | 🐳 | **Docker** | Lean image with pinned dependencies, ready for Render, Railway, Fly.io or any Docker host |
 | 📈 | **Streamlit app** | Alternative UI with the full report and a model dashboard |
 
@@ -371,7 +371,7 @@ Email_spam_detector/
 ├── models/                # transformer/ (model.onnx int8, tokenizer, info), extra_trees.pkl, combiner.json
 ├── extension/             # Browser extension (Chrome, Edge, Brave), Manifest V3
 ├── addons/                # Gmail add-on (Apps Script) and Outlook add-in manifest
-├── tests/                 # 270 pytest tests + sample emails in tests/fixtures/
+├── tests/                 # 271 pytest tests + sample emails in tests/fixtures/
 ├── docs/screenshots/      # Images used in this README
 ├── spam.csv               # SMS Spam Collection dataset
 ├── model.pkl, vectorizer.pkl, metrics.json, spam_terms.json   # Created by train.py (pickles are gzip-compressed)
@@ -536,15 +536,15 @@ Then open http://localhost:8501. It offers single checks, batch upload, a model 
 
 ## 🧩 Browser extension and mail add-ons
 
-All three use the live SpamFinder API, and read a message only when you press **Check**.
+All three use the live SpamFinder API. The browser extension checks each email you open in Gmail or Outlook by itself; turn off *Check emails automatically* to check only when you click. The two add-ons read a message only when you press **Check**.
 
 | | Where it works | Install |
 |---|---|---|
-| **Browser extension** ([`extension/`](extension/README.md)) | Chrome, Edge, Brave: toolbar popup, right-click on selected text, and a *Check this email* button in Gmail and Outlook on the web | `chrome://extensions` → Developer mode → **Load unpacked** → pick `extension/` |
+| **Browser extension** ([`extension/`](extension/README.md)) | Chrome, Edge, Brave: toolbar popup, right-click on selected text, and an automatic check of the email you open in Gmail and Outlook on the web | `chrome://extensions` → Developer mode → **Load unpacked** → pick `extension/` |
 | **Gmail add-on** ([`addons/gmail/`](addons/README.md#gmail-add-on-google-apps-script)) | Gmail on the web, Android and iOS | Paste into a new Apps Script project → **Deploy → Test deployments → Install** |
 | **Outlook add-in** ([`addons/outlook/`](addons/README.md#outlook-add-in)) | Outlook on the web, new and classic Outlook, Outlook mobile | [aka.ms/olksideload](https://aka.ms/olksideload) → **Add from file** → `addons/outlook/manifest.xml` |
 
-The extension asks for as little as possible (`contextMenus`, `storage`, the SpamFinder API, and Gmail/Outlook pages for the button). The Gmail add-on can read only the email you have open, and the Outlook add-in asks only for `ReadItem`. Publishing to the Chrome Web Store, Google Workspace Marketplace or Microsoft AppSource is done from your own developer accounts; the READMEs list what each store asks for.
+The extension asks for as little as possible (`contextMenus`, `storage`, the SpamFinder API, and Gmail/Outlook pages for the check). The Gmail add-on can read only the email you have open, and the Outlook add-in asks only for `ReadItem`. Publishing to the Chrome Web Store, Google Workspace Marketplace or Microsoft AppSource is done from your own developer accounts; the READMEs list what each store asks for.
 
 ---
 
@@ -590,7 +590,7 @@ message. With no keys set, nothing leaves the server: links are matched against 
 pytest
 ```
 
-The 270 tests cover:
+The 271 tests cover:
 
 - de-obfuscation, including making sure normal text such as `4pm` and `mp3` is left alone
 - URL analysis and brand look-alikes
