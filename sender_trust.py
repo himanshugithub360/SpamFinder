@@ -69,6 +69,13 @@ _RECEIPT = re.compile(
     r"|payment of [^\n.]{0,20}[\d,.]+ (is |was |has been )?(successful|received)|receipt from|you (paid|sent a payment)"
     r"|received your [^\n.]{0,25}payment|thank(s| you) for your (payment|order|purchase)|order (is |has been )?confirmed)\b")
 # A fake receipt frightens the reader into cancelling a charge, or names a product that phone scams like to use.
+_SHIPPED = re.compile(
+    r"(?i)\border\b[^\n]{0,40}\b(has been |is |was )?(shipped|dispatched|delivered|out for delivery|on (its|the) way)\b")
+_ORDER_NUMBER = re.compile(r"(?i)\border (id|no\.?|number)?\s*[:#]?\s*[A-Z]{0,4}\d{3,}")
+# Fake parcel messages always want something: a fee, an address or a new date.
+_PARCEL_TRAP = re.compile(
+    r"(?i)\b(fees?|customs|dut(y|ies)|charges?|pay|payable|unpaid|redeliver\w*|re-?schedul\w*|failed|unable|unsuccessful|on hold|held"
+    r"|incomplete|incorrect|(confirm|update|verify) (your |the )?(delivery |shipping )?(address|details|information)|return to sender)\b")
 _RECEIPT_TRAP = re.compile(
     r"(?i)\b(cancel\w*|disput\w+|refund\w*|renew\w*|charge(d|back)|fraud\w*|verify|verification|confirm your|update your|log ?in to (stop|avoid)"
     r"|suspend\w*|locked|blocked|expir\w+|not (made|recogni[sz]e|you)|norton|mcafee|geek squad|antivirus|bitcoin|btc|crypto\w*|usdt"
@@ -119,6 +126,11 @@ _RISKY_GOODS = re.compile(
     r"|at risk|expired|government|replica|dating|singles|stock (tips?|market)|shares|intraday|sure[- ]?shot|multiply|\d+x every"
     r"|visas?(?! (card|credit|debit))|immigration|passport|ielts|parcel|customs|inheritance|cure)\b")
 _SALES_PRESSURE = {"urgency", "generic_greeting", "shouting", "brand_pressure"}
+
+# SendClean, used by Flipkart, writes the real address with every character moved up by one ("iuuq" is "http").
+_SENDCLEAN = re.compile(r"(?i)^https://[\w-]+\.sendclean\.net/c/\?")
+# Mailing services whose click links hide the destination. Anyone can open an account there.
+_MAIL_SERVICE = re.compile(r"(?i)^https?://[\w.-]+\.(ct\.sendgrid\.net|awstrack\.me|sendclean\.net|list-manage\.com)/")
 
 # A sign-in or security request must show where its link goes; Google's own alerts link to accounts.google.com.
 _ACCOUNT_ACTION = re.compile(
@@ -204,6 +216,11 @@ def real_links(mail: ParsedEmail | None, links: list[LinkReport]) -> list[LinkRe
             target = unquote(counted.group(1))
             if target.lower().startswith(("http://", "https://")):
                 lk = analyze_url(target, shown_as=lk.shown_as)
+        elif _SENDCLEAN.match(lk.url):
+            query = parse_qs(split_url(lk.url).query)
+            target = "".join(chr(ord(c) - 1) for c in query.get("u", [""])[0] if ord(c) > 32)
+            if query.get("e") == ["s1"] and target.lower().startswith(("http://", "https://")):
+                lk = analyze_url(target, shown_as=lk.shown_as)
         elif re.sub(r"^https?://", "", lk.url) in own:
             lk = replace(lk, level="safe", score=0.0, reasons=[])
         out.append(lk)
@@ -217,7 +234,10 @@ def payment_receipt(mail: ParsedEmail | None, text: str, links: list[LinkReport]
     Fake receipts want something: a call, a "cancel" click, a payment or a password. Any of those stops this.
     """
     domain = mail.from_domain if mail else ""
-    if not domain or domain in FREE_MAIL or _company(domain) or not _RECEIPT.search(text):
+    if not domain or domain in FREE_MAIL or _company(domain):
+        return None
+    shipped = bool(_SHIPPED.search(text) and _ORDER_NUMBER.search(text) and not _PARCEL_TRAP.search(text))
+    if not shipped and (not _RECEIPT.search(text) or _PARCEL_TRAP.search(text) and re.search(r"(?i)\b(parcel|package|courier)\b", text)):
         return None
     if any(s.weight > 0 and s.id not in {"generic_greeting", "payment", "risky_link"} for s in signals):
         return None
@@ -237,7 +257,7 @@ def payment_receipt(mail: ParsedEmail | None, text: str, links: list[LinkReport]
             return None
     if len(find_urls(text)) >= 25:
         return None
-    return Signal("payment_receipt", "Looks like an ordinary payment receipt",
+    return Signal("payment_receipt", "Looks like an ordinary receipt or order update",
                   f"It asks for nothing, and any links stay on the sender's own website ({home}).", -0.2, "good",
                   [mail.from_address])
 
@@ -376,6 +396,12 @@ def official_notice(mail: ParsedEmail | None, text: str, links: list[LinkReport]
     own = [_own_page(lk, brand) or via for lk, via in zip(links, tracked)]
     if not links and _REPLY.search(re.sub(r"(?i)\b(do not|don['’]?t|please do not|cannot) (reply|respond)", " ", text)):
         return blocked("it asks for a reply, which could go to someone else")
+    # An ordinary update sent through a mailing service: the links hide where they go, but nothing else is wrong.
+    hidden = [lk for lk, is_own in zip(links, own) if not is_own and lk.level == "safe" and _MAIL_SERVICE.match(lk.url)]
+    if hidden and not any(s.weight > 0 for s in signals) and not any(
+            p.search(text) for p in (_ACCOUNT_ACTION, _SHARED_FILE, _RECEIPT_TRAP, _PARCEL_TRAP, _PAY_REQUEST, _ALARM)):
+        unsure.append(f"The links go through a mailing service that hides where they lead. Open {name}'s own app or website instead.")
+        own = [is_own or lk in hidden for lk, is_own in zip(links, own)]
     if links and not any(own):
         return blocked("no link goes to its own website")
     for lk, is_own in zip(links, own):
@@ -386,7 +412,7 @@ def official_notice(mail: ParsedEmail | None, text: str, links: list[LinkReport]
             return blocked(f"it also points to {_where(lk)}, which could be anyone's page")
     if len(find_urls(text)) >= 25:  # find_urls stops there, so some were not checked
         return blocked("it has too many links to check them all")
-    where = "it has no links" if not links else f"all links go to {name}'s own website" \
+    where = "it has no links" if not links else "its links go through a mailing service" if hidden else f"all links go to {name}'s own website" \
         + ("" if all(own) else ", apart from social, app-store or map links")
     title = f"The address {'and links belong' if links else 'belongs'} to {name}"
     detail = f"Sent from {mail.from_address}, and {where}."

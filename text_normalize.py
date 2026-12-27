@@ -106,7 +106,8 @@ def normalize_text(text: str) -> Normalized:
     # 2. Fancy Unicode letters (math bold, full-width, circled, …).
     folded = unicodedata.normalize("NFKC", text)
     if folded != text:
-        fancy = [c for c in text if ord(c) > 0x2000 and unicodedata.normalize("NFKC", c).isascii()
+        # The rupee sign "₨", "™" and "№" are ordinary symbols that only happen to unfold into letters.
+        fancy = [c for c in text if ord(c) > 0x2000 and unicodedata.category(c) != "Sc" and c not in "™℠№" and unicodedata.normalize("NFKC", c).isascii()
                  and unicodedata.normalize("NFKC", c).isalnum()]
         if fancy:
             result.note("fancy_letters", "".join(fancy[:12]))

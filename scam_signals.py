@@ -606,6 +606,8 @@ _GENUINE_OTP = re.compile(
 _NEGATION = re.compile(r"\b(do not|don'?t|never|not|won'?t|will never)\b[^.\n]{0,30}$"
                        r"|\bnever (ask|request)s?\b(?:(?!\bbut\b)[^.\n]){0,70}$", re.I)
 
+_ONLY_IF = re.compile(r"(?i)\s+(may|will|can) be (requested|asked for) only (in case|if|when)\b")
+
 
 def text_signals(text: str, brands: list[str]) -> list[Signal]:
     signals: list[Signal] = []
@@ -615,6 +617,9 @@ def text_signals(text: str, brands: list[str]) -> list[Signal]:
             # Skip warnings such as "never share your OTP" — they're what genuine services say.
             before = text[max(0, m.start() - 90):m.start()]
             if sid in ("credentials", "personal_info", "remote_access") and _NEGATION.search(before):
+                continue
+            # "Bank details may be requested only in case of a refund" is part of a shop's own scam warning.
+            if sid == "personal_info" and _ONLY_IF.match(text[m.end():]):
                 continue
             snippet = m.group(0).strip()
             if snippet and snippet.lower() not in (e.lower() for e in evidence):
@@ -834,8 +839,8 @@ def build_advice(level: str, scam_type: dict | None, signals: list[Signal], note
         return {"summary": "This looks like a genuine company email, but check one thing first.",
                 "steps": [note] if note else [], "report": []}
     if any(s.id == "payment_receipt" for s in signals) and level in ("caution", "safe"):
-        return {"summary": "This looks like an ordinary payment receipt.",
-                "steps": ["If you don't recognise this payment, don't open its links or files. Check your bank or UPI app instead."],
+        return {"summary": "This looks like an ordinary receipt or order update.",
+                "steps": ["If you don't recognise this payment or order, don't open its links or files. Check your bank or UPI app instead."],
                 "report": []}
     if any(s.id == "company_promotion" for s in signals):
         return {"summary": "This looks like advertising from a real company, not a scam.",
