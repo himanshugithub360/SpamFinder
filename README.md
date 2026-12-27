@@ -295,8 +295,8 @@ To retrain with the last three, download them into `artifacts/real_world/`. With
 You need Python 3.10 or newer (3.12 recommended) and Git.
 
 ```bash
-git clone https://github.com/himanshugithub360/Email_spam_detector.git
-cd Email_spam_detector
+git clone https://github.com/himanshugithub360/SpamFinder.git
+cd SpamFinder
 
 python -m venv .venv
 .venv\Scripts\activate          # Windows
@@ -448,7 +448,7 @@ press **Check**. All three ask for as few permissions as possible; the guides li
 
 The live site updates itself on every push to `main`. To run your own copy:
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/himanshugithub360/Email_spam_detector)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/himanshugithub360/SpamFinder)
 
 Or use Docker on any host:
 
@@ -482,7 +482,7 @@ With no keys set, links are compared with OpenPhish's list on the server and not
 ## Project structure
 
 ```text
-Email_spam_detector/
+SpamFinder/
 ├── api.py                   REST API, also serves the website
 ├── analyzer.py              Runs every check and builds the report
 ├── web/                     Home page, scanner (app/) and Outlook panel (outlook/)

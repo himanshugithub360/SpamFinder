@@ -34,7 +34,7 @@ TIMEOUT = 4.0
 CACHE_SECONDS = 3600
 FEED_SECONDS = 6 * 3600
 MAX_URLS = 10
-USER_AGENT = "SpamFinder/3.0 (+https://github.com/himanshugithub360/Email_spam_detector)"
+USER_AGENT = "SpamFinder/3.0 (+https://github.com/himanshugithub360/SpamFinder)"
 OPENPHISH_FEED = "https://openphish.com/feed.txt"
 GSB_URL = "https://safebrowsing.googleapis.com/v4/threatMatches:find?key={key}"
 PHISHTANK_URL = "https://checkurl.phishtank.com/checkurl/"
